@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:csv/csv.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; // ignore: deprecated_member_use
 import 'package:geolocator/geolocator.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -96,7 +96,7 @@ class _SpikeHomeState extends State<SpikeHome> {
   Future<void> _export() async {
     final dir = await getApplicationDocumentsDirectory();
     final file = File('${dir.path}/gps_spike_${DateTime.now().millisecondsSinceEpoch}.csv');
-    final text = const ListToCsvConverter().convert(_rows);
+    final text = Csv().encode(_rows);
     await file.writeAsString(text);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
