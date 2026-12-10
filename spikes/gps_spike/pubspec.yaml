@@ -1,0 +1,23 @@
+name: gps_spike
+description: Spike GPS minimo para Maria Digital (Fase 0B). Desechable.
+publish_to: "none"
+version: 0.1.0
+
+environment:
+  # Verificar version estable actual de Flutter/Dart antes de fijar
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # VERIFICAR versiones estables actuales en pub.dev antes de usar
+  geolocator: any
+  path_provider: any
+  csv: any
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
