@@ -1,0 +1,3 @@
+# Directorio para paquetes tarifarios instalados (Fase 3).
+# Los paquetes tarifarios son JSON/CBOR firmados con vigencia, autoridad y checksum.
+# No incluir paquetes de producción sin firma verificada.
