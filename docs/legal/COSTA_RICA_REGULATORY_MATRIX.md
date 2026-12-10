@@ -1,6 +1,6 @@
 # Matriz regulatoria — Costa Rica (María Digital)
 
-**Versión:** 1.1 · **Fecha de corte:** 9 de diciembre de 2026 · **Estado:** Fase 0A en curso
+**Versión:** 1.1 · **Fecha de corte:** 10 de diciembre de 2026 · **Estado:** Fase 0A completada (documentación) — investigación legal verificada
 
 Base de ingeniería, no asesoría legal. Fuentes: ver `docs/legal/SOURCES.md`.
 Etiqueta de las compilaciones hasta tener confirmación escrita de CTP/ARESEP: **prototipo / informativo / no sustituye el taxímetro oficial autorizado**.
@@ -11,13 +11,13 @@ Etiqueta de las compilaciones hasta tener confirmación escrita de CTP/ARESEP: *
 |---|---|---|---|
 | Ley 7969 (S-01, S-02) | Servicio público de taxi; tarifas; taxímetro | Define taxímetro como sistema de medición autorizado por el CTP; tarifa máxima; negociación de precio menor | VIGENTE |
 | Decreto 45284-MOPT (S-06) | Reglamento a la Ley 7969 | Marco técnico/operativo; art. 5 inc. 9 y art. 57 → norma técnica del CTP (plazo hasta 12/12/2026) | VIGENTE |
-| Norma técnica CTP (S-10) | Mecanismos de control, supervisión y fiscalización | **Puerta regulatoria.** Define si una app GPS de tercero puede ser taxímetro | PENDIENTE |
-| Ley 9078 (S-03) | Tránsito; taxímetro (art. 2 def. 116; art. 35 inc. g) | Requisitos de taxímetro en vehículos | VIGENTE (verificar texto consolidado) |
-| Ley 8968 (S-04) | Protección de datos personales | Historiales de ubicación = datos personales; minimización, consentimiento, retención, seguridad | VIGENTE |
+| Norma técnica CTP (S-10) | Mecanismos de control, supervisión y fiscalización | **Puerta regulatoria.** Define si una app GPS de tercero puede ser taxímetro. Plazo legal vence 12/12/2026. No verificada publicada a 10/12/2026. | PENDIENTE (puerta regulatoria) |
+| Ley 9078 (S-03) | Tránsito; taxímetro (art. 2 def. 116; art. 35 inc. g) | Requisitos de taxímetro en vehículos. Texto consolidado verificado en SINALEVI/PGR. | VIGENTE (verificado) |
+| Ley 8968 (S-04) | Protección de datos personales | Historiales de ubicación = datos personales; consentimiento, minimización, retención (máx. 10 años). Verificado en SINALEVI/PGR y PRODHAB. | VIGENTE (verificado) |
 | Decreto 39409-MEIC (S-07) | Derogó RTCR 20:2001 | **No citar RTCR 20:2001 como norma vigente** | VIGENTE (derogatoria) |
-| Resolución ARESEP RE-0139-IT-2026 (S-11) | Tarifas taxi regular y aeropuerto | Valores de referencia (banderazo, variable, demora) | VIGENTE (fotografía fechada) |
-| Metodologías ARESEP (S-12, S-13) | Fórmula tarifaria | Fuente de la fórmula: banderazo = primer km; variable = km adicional; demora; redondeo | VIGENTE |
-| ARESEP redondeo (S-14) | Retiro de monedas de ₡5 | Redondeo al múltiplo de ₡10 más cercano a partir del 01/07/2026 | VIGENTE |
+| Resolución ARESEP RE-0139-IT-2026 (S-11) | Tarifas taxi regular y aeropuerto | Valores de referencia (banderazo, variable, demora). Verificada en ARESEP oficial 09/12/2026. | VIGENTE (verificada) |
+| Metodologías ARESEP (S-12, S-13) | Fórmula tarifaria | Fuente de la fórmula: banderazo = primer km; variable = km adicional; demora (velocidad < frontera); redondeo. Enlaces verificados en ARESEP. | VIGENTE (verificada) |
+| ARESEP redondeo (S-14) | Retiro de monedas de ₡5 | Redondeo al múltiplo de ₡10 más cercano a partir del 01/07/2026. Verificado Boletín 25-2026. | VIGENTE (verificado) |
 | BCCR (S-15) | Retiro de monedas de ₡5 | Base de la política de redondeo | VIGENTE |
 
 ## 2. Artículos clave de la Ley 7969
@@ -53,9 +53,13 @@ Etiqueta de las compilaciones hasta tener confirmación escrita de CTP/ARESEP: *
 | Aeropuerto / sedán | 750 | 750 | 3.810 |
 | Aeropuerto / microbús | 750 | 750 | 4.060 |
 
-**Banderazo = primer kilómetro.** Tarifa variable = kilómetro adicional. Demora = tiempo de espera (velocidad frontera histórica ~10 km/h → 6 min para el primer km).
+**Banderazo = primer kilómetro.** La tarifa banderazo cubre un viaje de un kilómetro o menos. La tarifa variable se aplica a los kilómetros **adicionales** al primer kilómetro.
 
-**Redondeo:** a partir del 01/07/2026, al múltiplo de ₡10 más cercano (moneda de menor denominación disponible). El redondeo se aplica a partir de los resultados tarifarios originales sin redondeo.
+**Demora:** se aplica cuando el vehículo circula por debajo de la velocidad frontera (históricamente ~12 km/h). Es excluyente con la tarifa variable por distancia: no se aplican simultáneamente (fórmula dual de la metodología RE-0207-JD-2021).
+
+**Redondeo:** a partir del 01/07/2026, al múltiplo de ₡10 más cercano (moneda de menor denominación disponible tras retiro de ₡5 por BCCR). Se aplica a partir de los resultados tarifarios originales sin redondeo (Boletín 25-2026, 26/06/2026).
+
+**Nota de vigilancia:** valores de prensa de mayo/2026 (Tico Times) muestran sedán regular ₡840, rural ₡930, adaptado ₡755, aeropuerto sedán ₡730 — difieren de RE-0139-IT-2026. Verificar contra la resolución vigente actual antes de uso productivo; ARESEP actualiza semestralmente.
 
 ## 6. Reglas de ingeniería derivadas
 
@@ -79,12 +83,21 @@ Etiqueta de las compilaciones hasta tener confirmación escrita de CTP/ARESEP: *
 | GPS falso no detectable | No prometer invulnerabilidad; detectar señales, conservar evidencia, explicar limitaciones |
 | Dependencia de red en el núcleo | Auditoría de red; sin HTTP oculto |
 
-## 8. Acciones pendientes (Fase 0A)
+## 8. Acciones de Fase 0A — estado de cierre (10/12/2026)
 
-- [ ] Verificar publicación de la norma técnica del CTP (S-10) y registrar respuesta a la consulta del propietario.
-- [ ] Leer la metodología ARESEP completa (S-12, S-13) y documentar la fórmula exacta con fuentes.
-- [ ] Revisar texto consolidado de la Ley 9078 (arts. 2 def. 116, 35 inc. g).
-- [ ] Revisar obligaciones de la Ley 8968 aplicables a historiales de ubicación.
-- [ ] Confirmar reglas actuales de ubicación en segundo plano Android/iOS.
-- [ ] Crear ADRs (ver `docs/architecture/ADR/`).
-- [ ] Matriz de dispositivos de referencia (ver `docs/testing/DEVICE_MATRIX.md`).
+| Ítem | Estado | Evidencia / notas |
+|---|---|---|
+| Verificar publicación de la norma técnica del CTP (S-10) y registrar respuesta a la consulta del propietario | **PENDIENTE** | Plazo legal hasta 12/12/2026. No verificada publicada a 10/12/2026. Consulta del propietario pendiente de respuesta. Seguir verificando en ctp.go.cr y La Gaceta. |
+| Leer la metodología ARESEP completa (S-12, S-13) y documentar la fórmula exacta con fuentes | **CERRADO** | Enlaces verificados en ARESEP. Fórmula documentada en SOURCES.md (notas de verificación): banderazo = primer km; variable = km adicional; demora = velocidad < frontera; redondeo = múltiplo de ₡10 desde 01/07/2026. |
+| Revisar texto consolidado de la Ley 9078 (arts. 2 def. 116, 35 inc. g) | **CERRADO** | Verificado en SINALEVI/PGR: def. 116 y art. 35 inc. g. |
+| Revisar obligaciones de la Ley 8968 aplicables a historiales de ubicación | **CERRADO** | Verificado en SINALEVI/PGR y PRODHAB: consentimiento informado (Art. 5), autodeterminación informativa (Art. 4), retención máx. 10 años. |
+| Confirmar reglas actuales de ubicación en segundo plano Android/iOS | **CERRADO** | Verificado en developer.android.com (Android 12/14 FG service, FOREGROUND_SERVICE_LOCATION) y documentación de plataforma iOS (UIBackgroundModes, allowsBackgroundLocationUpdates). Documentado en SOURCES.md. |
+| Crear ADRs (ver `docs/architecture/ADR/`) | **CERRADO** | ADR-0001..0008 ya existen (Flutter, GPS, almacenamiento/integridad, tarifas, trazo/mapa, muestreo/recursos, actualización offline, cifrado). |
+| Matriz de dispositivos de referencia (ver `docs/testing/DEVICE_MATRIX.md`) | **EXISTENTE** | `docs/testing/DEVICE_MATRIX.md` ya está creado. Pendiente de llenar con dispositivos reales en Fase 0B. |
+
+## Criterios de salida Fase 0A (ver FASE_0A.md)
+
+- Ningún bloqueador oculto: **cumplido** (todos los ítems identificados; el único abierto es la norma técnica CTP, registrada como puerta regulatoria).
+- Estado legal y de la norma técnica del CTP registrados: **cumplido** (S-10 marcada PENDIENTE con plazo hasta 12/12/2026).
+- Fuente de la fórmula tarifaria identificada: **cumplido** (S-12/S-13, RE-0207-JD-2021; documentado en SOURCES.md).
+- Ninguna dependencia de nube seleccionada: **cumplido** (DEPENDENCY_SELECTION.md prohíbe Supabase/Firebase/backend).
