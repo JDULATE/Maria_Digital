@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maria_digital/main.dart';
+import 'package:trip_domain/trip_domain.dart';
 
 void main() {
   testWidgets('el invitado inicia sin cuenta y el estado inicial es inactivo',
@@ -9,7 +10,7 @@ void main() {
 
     // Pantalla principal visible
     expect(find.text('María Digital'), findsOneWidget);
-    expect(find.text('Inactivo'), findsOneWidget);
+    expect(find.text(TripState.inactive.label), findsOneWidget);
 
     // Etiqueta de prototipo/informativo presente
     expect(find.textContaining('PROTOTIPO / INFORMATIVO'), findsOneWidget);
@@ -17,7 +18,7 @@ void main() {
     // Botón de Iniciar viaje visible
     expect(find.text('Iniciar viaje'), findsOneWidget);
 
-    // Importe inicial cero
+    // Importe inicial cero (banderazo aplicado solo tras iniciar)
     expect(find.text('₡0.00'), findsOneWidget);
   });
 
@@ -25,21 +26,23 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(const MariaDigitalApp());
 
-    expect(find.text('Inactivo'), findsOneWidget);
-    expect(find.text('Viaje activo'), findsNothing);
+    expect(find.text(TripState.inactive.label), findsOneWidget);
+    expect(find.text(TripState.active.label), findsNothing);
 
-    // Iniciar viaje
+    // Iniciar viaje (aplica banderazo)
     await tester.tap(find.text('Iniciar viaje'));
     await tester.pumpAndSettle(const Duration(seconds: 1));
 
-    expect(find.text('Viaje activo'), findsOneWidget);
+    expect(find.text(TripState.active.label), findsOneWidget);
     expect(find.text('Finalizar viaje'), findsOneWidget);
+    // Banderazo aplicado: ₡870 para regular sedán
+    expect(find.text('₡870.00'), findsOneWidget);
 
     // Finalizar viaje
     await tester.tap(find.text('Finalizar viaje'));
     await tester.pumpAndSettle(const Duration(seconds: 1));
 
-    expect(find.text('Viaje completado'), findsOneWidget);
+    expect(find.text(TripState.completed.label), findsOneWidget);
   });
 
   testWidgets('puede navegar a pantalla de perfil local opcional',
@@ -50,17 +53,21 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Perfil del conductor (local, opcional)'), findsOneWidget);
-    expect(find.textContaining('El uso invitado está activo por defecto'), findsOneWidget);
+    expect(find.textContaining('El uso invitado está activo por defecto'),
+        findsOneWidget);
   });
 
   testWidgets('puede navegar a pantalla de comparación manual',
       (WidgetTester tester) async {
     await tester.pumpWidget(const MariaDigitalApp());
 
-    await tester.tap(find.text('Comparar con otro recibo (datos introducidos manualmente)'));
+    await tester.tap(find.text(
+        'Comparar con otro recibo (datos introducidos manualmente)'));
     await tester.pumpAndSettle();
 
     expect(find.text('Comparar dos mediciones'), findsOneWidget);
-    expect(find.textContaining('Una discrepancia no es prueba de fraude'), findsOneWidget);
+    expect(find.textContaining('Una discrepancia no es prueba de fraude'),
+        findsOneWidget);
   });
+
 }

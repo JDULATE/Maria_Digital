@@ -1,4 +1,6 @@
+import 'package:fare_engine/fare_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:trip_domain/trip_domain.dart';
 
 void main() {
   runApp(const MariaDigitalApp());
@@ -20,20 +22,6 @@ class MariaDigitalApp extends StatelessWidget {
   }
 }
 
-/// Estados del viaje definidos en `docs/masterprompt.md` seccion 10.
-enum TripState {
-  inactive,
-  requestingPermission,
-  ready,
-  active,
-  gpsDegraded,
-  gpsUnavailable,
-  finalizing,
-  completed,
-  recoveredAfterClose,
-  integrityAlert,
-}
-
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -46,7 +34,12 @@ class _HomePageState extends State<HomePage> {
   int _amountCents = 0; // importe en centavos de colon (punto fijo, nunca double)
   int _distanceMeters = 0;
   int _elapsedSeconds = 0;
+  int _waitingSeconds = 0;
   String _gpsQuality = 'No disponible'; // buena / degradada / no disponible
+
+  // Paquete tarifario por defecto (regular / sedán). Fase 5 permitirá elegir categoría.
+  final TariffPackage _tariffPackage = ReferenceTariffPackages.regularSedan;
+  final FareEngine _fareEngine = FareEngine();
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +81,7 @@ class _HomePageState extends State<HomePage> {
 
             // Estado de viaje
             Text(
-              _stateLabel(_tripState),
+              _tripState.label,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -143,7 +136,9 @@ class _HomePageState extends State<HomePage> {
                   : _tripState == TripState.active
                       ? _finishTrip
                       : null,
-              child: Text(_tripState == TripState.active ? 'Finalizar viaje' : 'Iniciar viaje'),
+              child: Text(
+                _tripState == TripState.active ? 'Finalizar viaje' : 'Iniciar viaje',
+              ),
             ),
             const SizedBox(height: 12),
             TextButton(
@@ -152,37 +147,14 @@ class _HomePageState extends State<HomePage> {
                   MaterialPageRoute(builder: (_) => const ComparisonPage()),
                 );
               },
-              child: const Text('Comparar con otro recibo (datos introducidos manualmente)'),
+              child: const Text(
+                'Comparar con otro recibo (datos introducidos manualmente)',
+              ),
             ),
           ],
         ),
       ),
     );
-  }
-
-  String _stateLabel(TripState state) {
-    switch (state) {
-      case TripState.inactive:
-        return 'Inactivo';
-      case TripState.requestingPermission:
-        return 'Solicitando permiso de ubicación';
-      case TripState.ready:
-        return 'Listo';
-      case TripState.active:
-        return 'Viaje activo';
-      case TripState.gpsDegraded:
-        return 'GPS degradado';
-      case TripState.gpsUnavailable:
-        return 'GPS no disponible';
-      case TripState.finalizing:
-        return 'Finalizando…';
-      case TripState.completed:
-        return 'Viaje completado';
-      case TripState.recoveredAfterClose:
-        return 'Recuperado tras cierre';
-      case TripState.integrityAlert:
-        return 'Alerta de integridad';
-    }
   }
 
   String _gpsQualityLabel() {
@@ -212,13 +184,14 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       _tripState = TripState.requestingPermission;
     });
-    // Fase 2 implementa el flujo de permisos y motor GPS.
-    // Por ahora simulamos la transición a listo/activo sin GPS real.
+    // Fase 2 implementa el flujo de permisos y motor GPS real.
+    // Por ahora simulamos la transición a activo con tarifa por defecto.
     await Future.delayed(const Duration(milliseconds: 600));
     if (!mounted) return;
     setState(() {
       _tripState = TripState.active;
       _gpsQuality = 'buena';
+      _amountCents = _tariffPackage.flagfallCents; // banderazo aplicado al iniciar
     });
   }
 
@@ -226,10 +199,43 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       _tripState = TripState.finalizing;
     });
+
+    // Calcular importe con el motor tarifario (Fase 3)
+    final breakdown = _fareEngine.breakdown(
+      package: _tariffPackage,
+      distanceMeters: _distanceMeters,
+      durationSeconds: _elapsedSeconds,
+      waitingSeconds: _waitingSeconds,
+      nowMs: DateTime.now().millisecondsSinceEpoch,
+    );
+
     await Future.delayed(const Duration(milliseconds: 600));
     if (!mounted) return;
     setState(() {
       _tripState = TripState.completed;
+      _amountCents = breakdown.roundedCents;
+    });
+  }
+
+  /// Simula avance del viaje (distancia y tiempo) para pruebas manuales.
+  /// Fase 2 conectará esto con el motor GPS real.
+  void simulateAdvance(int meters, int seconds, int waitingSeconds) {
+    if (_tripState != TripState.active) return;
+    setState(() {
+      _distanceMeters += meters;
+      _elapsedSeconds += seconds;
+      _waitingSeconds += waitingSeconds;
+      // Recalcular importe sobre la marcha con el motor tarifario
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      final b = _fareEngine.breakdown(
+        package: _tariffPackage,
+        distanceMeters: _distanceMeters,
+        durationSeconds: _elapsedSeconds,
+        waitingSeconds: _waitingSeconds,
+        nowMs: nowMs,
+      );
+      _amountCents = b.roundedCents;
+      _gpsQuality = 'buena';
     });
   }
 }
