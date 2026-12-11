@@ -9,6 +9,13 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Paquetes locales de María Digital (Dart puro, sin UI, sin red)
+  gps_engine:
+    path: ../packages/gps_engine
+  integrity:
+    path: ../packages/integrity
+  trip_domain:
+    path: ../packages/trip_domain
   # Persistencia local SQLite para viajes, recibos e integridad (Fase 2+)
   sqflite: ^2.3.0
   path: ^1.9.0

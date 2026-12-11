@@ -1,0 +1,16 @@
+name: trip_domain
+description: Dominio de viajes de María Digital (Fase 2). TripSession, máquina de estados, resumen.
+publish_to: "none"
+version: 0.1.0
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  gps_engine:
+    path: ../gps_engine
+  integrity:
+    path: ../integrity
+
+dev_dependencies:
+  test: ^1.25.0

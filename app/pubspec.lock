@@ -152,6 +152,13 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  gps_engine:
+    dependency: "direct main"
+    description:
+      path: "../packages/gps_engine"
+      relative: true
+    source: path
+    version: "0.1.0"
   hooks:
     dependency: transitive
     description:
@@ -160,6 +167,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.0"
+  integrity:
+    dependency: "direct main"
+    description:
+      path: "../packages/integrity"
+      relative: true
+    source: path
+    version: "0.1.0"
   jni:
     dependency: transitive
     description:
@@ -469,6 +483,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.7.14"
+  trip_domain:
+    dependency: "direct main"
+    description:
+      path: "../packages/trip_domain"
+      relative: true
+    source: path
+    version: "0.1.0"
   vector_math:
     dependency: transitive
     description:

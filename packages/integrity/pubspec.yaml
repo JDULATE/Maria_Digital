@@ -1,0 +1,13 @@
+name: integrity
+description: Cadena de integridad local SHA-256 para María Digital (Fase 2/6). Dart puro, sin red.
+publish_to: "none"
+version: 0.1.0
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  crypto: ^3.0.6
+
+dev_dependencies:
+  test: ^1.25.0

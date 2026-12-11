@@ -1,0 +1,13 @@
+name: gps_engine
+description: Motor GPS determinista y puro Dart para María Digital (Fase 2). Sin UI, sin plugins, sin red.
+publish_to: "none"
+version: 0.1.0
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  collection: ^1.19.0
+
+dev_dependencies:
+  test: ^1.25.0
