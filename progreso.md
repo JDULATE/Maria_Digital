@@ -1,34 +1,32 @@
 # Progreso — María Digital
 
-**Última actualización:** 9 de diciembre de 2026
+**Última actualización:** 11 de diciembre de 2026
 **Repositorio:** https://github.com/JDULATE/Maria_Digital
-**Commit actual:** `e5ef208` (rama `main`, local, sin push)
+**Commit actual:** `cae2565` (rama `feature/fase-3-motor-tarifario`, local, sin push)
+**Ramas de trabajo:** `feature/fase-0a-cierre-legal` (`e175e61`), `feature/fase-1-base-flutter` (`48ffd49`), `feature/fase-2-gps-persistencia` (`cada6c2`)
 
 ---
 
 ## Fase 0A — Auditoría del repositorio, descubrimiento legal y metodológico
 
-**Estado:** Completada (documentación) — investigación legal en curso.
+**Estado:** Completada (documentación) — investigación legal verificada.
 
 ### Qué se hizo
-- Inspección del repositorio (vacío en GitHub) y sincronización de la documentación v1.1.
-- `docs/legal/SOURCES.md`: registro de fuentes oficiales (leyes, decretos, norma técnica CTP, tarifas y metodología ARESEP, BCCR).
-- `docs/legal/COSTA_RICA_REGULATORY_MATRIX.md`: mapa de normas, artículos clave de la Ley 7969 (incl. reforma 2022 de arts. 58–59), puertas regulatorias, obligaciones Ley 8968, tarifas de referencia RE-0139-IT-2026, reglas de ingeniería y riesgos.
-- `docs/architecture/SYSTEM_OVERVIEW.md`: arquitectura por capas, módulos, flujo de viaje, estados, almacenamiento, trazo, comparación.
-- `docs/architecture/ADR/ADR-0001..0008`: Flutter, GPS/muestreo, almacenamiento/integridad, tarifas, trazo/mapa, muestreo/recursos, actualización offline, cifrado.
-- `docs/architecture/DEPENDENCY_SELECTION.md`: candidatos y proceso de adopción.
-- `docs/testing/DEVICE_MATRIX.md`, `docs/testing/TEST_STRATEGY.md`, `docs/testing/PERFORMANCE_MEASUREMENT.md`.
-- 12 issues creados en GitHub (Fase 0A/0B, bloqueadores legales y técnicos, Fase 1 bloqueada).
+- Inspección del repositorio y sincronización de la documentación v1.1.
+- `docs/legal/SOURCES.md`: registro de fuentes oficiales actualizado y verificado.
+  - Ley 9078 (art. 2 def. 116, art. 35 inc. g) verificada en SINALEVI/PGR.
+  - Ley 8968 (consentimiento informado, autodeterminación, retención 10 años) verificada en SINALEVI/PGR y PRODHAB.
+  - Metodologías ARESEP S-12 (RE-0207-JD-2021) y S-13 (RE-0031-JD-2024) enlaces verificados en ARESEP.
+  - Redondeo S-14 (Boletín 25-2026, 26/06/2026) verificado: múltiplo de ₡10 desde 01/07/2026.
+  - Valores RE-0139-IT-2026 verificados en ARESEP oficial (09/12/2026).
+  - Reglas de ubicación segundo plano Android/iOS documentadas (developer.android.com).
+  - Fórmula tarifaria documentada: banderazo = primer km; variable = km adicional; demora = velocidad < frontera; redondeo = múltiplo de ₡10.
+- `docs/legal/COSTA_RICA_REGULATORY_MATRIX.md`: S-03, S-04, S-11, S-12, S-13, S-14 marcadas como verificadas. S-10 (norma técnica CTP) permanece PENDIENTE como puerta regulatoria (plazo hasta 12/12/2026).
+- `docs/architecture/SYSTEM_OVERVIEW.md`, ADR-0001..0008, `DEPENDENCY_SELECTION.md`, matriz de dispositivos, estrategia de pruebas.
+- Commit `e175e61` en rama `feature/fase-0a-cierre-legal`.
 
-### Por qué
-- La Fase 0A exige validar la ley vigente, definir riesgos y dejar ADRs antes de construir. Sin matriz regulatoria y fuentes verificables no se puede implementar la fórmula tarifaria ni etiquetar el producto.
-- Los ADRs fijan decisiones arquitectónicas (offline-first, Dart puro, SQLite, cadena SHA-256, lienzo simple) para que las fases posteriores no las reabran.
-
-### Qué falta y por qué
-- Lectura completa de la metodología ARESEP (S-12, S-13) y documentación de la fórmula exacta con citas. **Por qué:** la fórmula productiva no se implementa hasta confirmar banderazo/primer km, demora y redondeo en fuente oficial.
-- Verificación de publicación de la norma técnica del CTP (plazo 12/12/2026) y respuesta a la consulta del propietario. **Por qué:** es la puerta regulatoria; mientras no exista, la app es prototipo/informativo.
-- Revisión del texto consolidado de la Ley 9078 y de las obligaciones de la Ley 8968. **Por qué:** pendiente de lectura directa de fuentes oficiales.
-- Confirmación de reglas de ubicación en segundo plano Android/iOS. **Por qué:** depende de documentación de plataforma actual.
+### Qué falta
+- Verificar publicación de la norma técnica del CTP (S-10) y respuesta a la consulta del propietario (plazo 12/12/2026).
 
 ---
 
@@ -37,34 +35,77 @@
 **Estado:** Código listo; recolección de datos pendiente (requiere dispositivos reales).
 
 ### Qué se hizo
-- App mínima en `spikes/gps_spike/` (Flutter) que registra muestras GPS con marca de tiempo, precisión, velocidad y rumbo, sin red, y exporta CSV.
-- `docs/spikes/GPS_SPIKE_REPORT.md`: plantilla del informe con mediciones, dispositivos, errores y recomendaciones.
-- Verificación local: `flutter pub get`, `dart format` y `flutter analyze` en verde (0 issues).
+- App mínima en `spikes/gps_spike/` (Flutter) que registra muestras GPS, sin red, exporta CSV.
+- `docs/spikes/GPS_SPIKE_REPORT.md`: plantilla del informe.
+- Verificación local: `flutter pub get`, `dart format`, `flutter analyze` en verde (0 issues).
 
-### Por qué
-- El spike descubre pronto exactitud, consumo y viabilidad de segundo plano en iOS, que son los principales riesgos técnicos. Es desechable y no es la app definitiva.
-- La recolección con hardware real complementa (no reemplaza) las pruebas unitarias.
-
-### Qué falta y por qué
-- Ejecutar el spike en Android e iPhone reales y registrar mediciones (batería/h, RAM, CPU, almacenamiento/viaje, error vs. referencia). **Por qué:** no hay dispositivos en este entorno; el usuario los probará.
-- Fijar los presupuestos de recursos (RNF-015) a partir de datos medidos. **Por qué:** la regla 2 prohíbe inventar presupuestos.
-- Confirmar viabilidad de segundo plano en iOS o documentar alternativa. **Por qué:** depende de hardware y políticas de App Store.
+### Qué falta
+- Ejecutar el spike en Android e iPhone reales y registrar mediciones (batería/h, RAM, CPU, error vs. referencia).
+- Fijar presupuestos de recursos (RNF-015) a partir de datos medidos.
+- Confirmar viabilidad de segundo plano en iOS o documentar alternativa.
 
 ---
 
-## Fases 1–9
+## Fase 1 — Base Flutter y experiencia de una sola pantalla
 
-**Estado:** No iniciadas (bloqueadas por Fase 0).
+**Estado:** Completada.
 
-- Fase 1 (base Flutter y pantalla única) está registrada como issue y bloqueada hasta cerrar Fase 0 y obtener aprobación explícita.
-- Las fases 2–9 tienen su plan en `docs/phases/` pero no se ha implementado código de producto.
+### Qué se hizo
+- `app/`: aplicación Flutter con `pubspec.yaml`, `analysis_options.yaml`.
+- `app/lib/main.dart`: pantalla principal con estados de viaje (inactivo/activo/completado/etc.), importe en grande (punto fijo, enteros), distancia, tiempo, lienzo del recorrido vacío, botón Iniciar/Finalizar, navegación a perfil local opcional y comparación manual, etiqueta PROTOTIPO/INFORMATIVO.
+- `app/test/main_test.dart`: 4 widget tests (invitado inicia sin cuenta, transición de estados, navegación a perfil, navegación a comparación).
+- `app/assets/tariffs/.gitkeep`: directorio para paquetes tarifarios.
+- Commit `48ffd49` en rama `feature/fase-1-base-flutter`.
+
+### Verificación
+- `flutter pub get`, `dart format`, `flutter analyze` (sin errores/warnings), `flutter test` (4/4 pasadas).
+
+---
+
+## Fase 2 — Motor GPS y persistencia local del viaje
+
+**Estado:** Completada.
+
+### Qué se hizo
+- `packages/gps_engine`: `GpsSample` (modelo de muestra), `DistanceEngine` (Haversine, filtros de validez, supresión jitter vehículo detenido, detección saltos imposibles), `LocationProvider` (puerto/interfaz). Dart puro, sin UI, sin plugins, sin red.
+- `packages/integrity`: serialización canónica documentada, cadena SHA-256 por viaje, verificación de integridad, detección de manipulación (hash alterado, contenido modificado, encadenamiento roto).
+- `packages/trip_domain`: `TripState` (máquina de estados con 10 estados), `TripSession` (ciclo de vida del viaje, inicio/activación/finalización/recuperación), `TripSummary` (resumen inmutable), `Clock` (port para pruebas deterministas con `SystemClock`/`FakeClock`).
+- Pruebas unitarias: gps_engine (11), integrity (9), trip_domain (10) = 30 pruebas, todas pasadas.
+- `flutter analyze`: sin errores ni warnings en los 3 paquetes.
+- Commit `cada6c2` en rama `feature/fase-2-gps-persistencia`.
+
+---
+
+## Fase 3 — Motor tarifario determinista y paquetes de tarifas
+
+**Estado:** Completada.
+
+### Qué se hizo
+- `packages/fare_engine`: `TariffPackage` (modelo con vigencia, categoría, autoridad, resolución, checksum), `RoundingPolicy` (redondeo múltiplo de ₡10 desde 01/07/2026), `FareEngine` (cálculo determinista con aritmética entera, nunca double), `FareCalculationBreakdown` (desglose para recibo/transparencia).
+- `ReferenceTariffPackages`: 5 paquetes con valores RE-0139-IT-2026 verificados en ARESEP (sedán 870/870/3630, adaptado 780/780/3880, rural 960/960/3920, aeropuerto sedán 750/750/3810, aeropuerto microbús 750/750/4060) + paquete DEMO.
+- Fórmula implementada: banderazo (primer km) + distancia adicional + demora (velocidad < frontera), redondeo según política del paquete.
+- `app/lib/main.dart`: integración de fare_engine, importe calculado con motor tarifario, banderazo aplicado al iniciar viaje.
+- Pruebas unitarias: fare_engine (19), todas pasadas. Widget tests app (4), todas pasadas.
+- `flutter analyze`: sin errores ni warnings en todos los paquetes.
+- Commit `cae2565` en rama `feature/fase-3-motor-tarifario`.
+
+---
+
+## Fases 4–9
+
+**Estado:** No iniciadas (plan en `docs/phases/`).
+
+- Fase 4 (trazo del recorrido, lienzo simple): pendiente.
+- Fase 5 (perfil, historial, recibos, comparación manual): pendiente.
+- Fase 6 (integridad, comparación): parcialmente implementada en packages/integrity.
+- Fases 7–9 (rendimiento, regulatorio, publicación): pendientes.
 
 ---
 
 ## Software instalado en este entorno
 
 - Flutter 3.50.2 (stable) + Dart 3.14.2 + DevTools (clonado en `C:/Users/ulate/flutter`).
-- Verificado: `flutter analyze` y `dart format` sobre el spike (verde).
+- Verificado: `flutter analyze`, `dart format`, `flutter test` sobre app y todos los paquetes (verde).
 - Pendiente: Android SDK (para `flutter build apk`) y Chrome (para web); el usuario gestionará Android/iOS.
 - No se hizo push a GitHub (requiere autorización explícita).
 
@@ -72,6 +113,7 @@
 
 ## Próxima acción recomendada
 
-1. Ejecutar el spike en dispositivos reales y completar `docs/spikes/GPS_SPIKE_REPORT.md`.
-2. Cerrar la investigación legal (norma técnica CTP, metodología ARESEP) y registrar hallazgos.
-3. Obtener aprobación explícita para iniciar la Fase 1.
+1. Ejecutar el spike GPS en dispositivos reales y completar `docs/spikes/GPS_SPIKE_REPORT.md` (Fase 0B).
+2. Verificar publicación de la norma técnica del CTP (S-10) antes del 12/12/2026 (puerta regulatoria Fase 0A).
+3. Continuar con Fase 4 (trazo del recorrido sobre lienzo simple, CustomPainter).
+4. Cuando se decida, hacer push de las ramas a `main` (requiere autorización explícita).
