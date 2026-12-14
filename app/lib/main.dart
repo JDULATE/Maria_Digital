@@ -1,5 +1,7 @@
 import 'package:fare_engine/fare_engine.dart';
 import 'package:gps_engine/gps_engine.dart';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -11,6 +13,8 @@ import 'data/geolocator_provider.dart';
 import 'data/local_store.dart';
 import 'trip_integrity.dart';
 import 'trip_recorder.dart';
+import 'map/map_pack_store.dart';
+import 'map/route_map.dart';
 import 'route_canvas.dart';
 import 'screens.dart';
 
@@ -19,14 +23,17 @@ Future<void> main() async {
   // Almacenamiento 100 % local (SQLite). Sin red.
   final dir = await getApplicationDocumentsDirectory();
   final store = await SqliteStore.open(p.join(dir.path, 'maria_digital.db'));
-  runApp(MariaDigitalApp(store: store));
+  final mapStore = MapPackStore(Directory(p.join(dir.path, 'maps')));
+  runApp(MariaDigitalApp(store: store, mapStore: mapStore));
 }
 
 class MariaDigitalApp extends StatelessWidget {
   /// Almacén local; si es null se usa uno en memoria (pruebas).
   final LocalStore? store;
   final LocationProvider? locationProvider;
-  const MariaDigitalApp({super.key, this.store, this.locationProvider});
+  final MapPackStore? mapStore; // null = sin mapa (pruebas)
+  const MariaDigitalApp(
+      {super.key, this.store, this.locationProvider, this.mapStore});
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +43,8 @@ class MariaDigitalApp extends StatelessWidget {
         colorSchemeSeed: const Color(0xFF1A5F7A),
         useMaterial3: true,
       ),
-      home: HomePage(store: store, locationProvider: locationProvider),
+      home: HomePage(
+          store: store, locationProvider: locationProvider, mapStore: mapStore),
     );
   }
 }
@@ -44,7 +52,8 @@ class MariaDigitalApp extends StatelessWidget {
 class HomePage extends StatefulWidget {
   final LocalStore? store;
   final LocationProvider? locationProvider;
-  const HomePage({super.key, this.store, this.locationProvider});
+  final MapPackStore? mapStore;
+  const HomePage({super.key, this.store, this.locationProvider, this.mapStore});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -62,8 +71,16 @@ class _HomePageState extends State<HomePage> {
   Future<void> _loadSaved() async {
     final trips = await _store.loadTrips();
     final profile = await _store.loadProfile();
+    String? style;
+    if (widget.mapStore != null &&
+        (await _store.getSetting('show_map')) == '1') {
+      final packs = await widget.mapStore!.installed();
+      if (packs.isNotEmpty)
+        style = await widget.mapStore!.styleFor(packs.first);
+    }
     if (!mounted) return;
     setState(() {
+      _mapStyle = style;
       _history
         ..clear()
         ..addAll(trips);
@@ -78,6 +95,7 @@ class _HomePageState extends State<HomePage> {
   int _elapsedSeconds = 0;
   final List<TripSummary> _history = [];
   DriverProfile? _profile; // null = invitado
+  String? _mapStyle; // null = lienzo simple
   TripRecorder? _recorder;
   String? _notice;
   late final LocationProvider _location =
@@ -108,6 +126,17 @@ class _HomePageState extends State<HomePage> {
               setState(() => _profile = p);
             },
           ),
+          if (widget.mapStore != null)
+            IconButton(
+              icon: const Icon(Icons.map_outlined),
+              tooltip: 'Mapa offline (opcional)',
+              onPressed: () async {
+                await Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => MapSettingsPage(
+                        store: _store, packs: widget.mapStore!)));
+                await _loadSaved();
+              },
+            ),
           IconButton(
             icon: const Icon(Icons.history),
             tooltip: 'Historial y recibos',
@@ -191,7 +220,9 @@ class _HomePageState extends State<HomePage> {
 
             // Lienzo del recorrido (MVP: lienzo simple, sin mapa base — Fase 4 lo completa)
             Expanded(
-              child: RouteCanvas(points: _trace),
+              child: _mapStyle != null
+                  ? RouteMap(style: _mapStyle!, points: _trace)
+                  : RouteCanvas(points: _trace),
             ),
             const SizedBox(height: 20),
 

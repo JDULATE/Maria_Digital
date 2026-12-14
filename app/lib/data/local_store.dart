@@ -13,6 +13,8 @@ abstract class LocalStore {
   Future<void> deleteAllTrips();
   Future<DriverProfile?> loadProfile();
   Future<void> saveProfile(DriverProfile? profile); // null = modo invitado
+  Future<String?> getSetting(String key);
+  Future<void> setSetting(String key, String value);
 }
 
 class InMemoryStore implements LocalStore {
@@ -32,11 +34,17 @@ class InMemoryStore implements LocalStore {
   Future<DriverProfile?> loadProfile() async => _profile;
   @override
   Future<void> saveProfile(DriverProfile? p) async => _profile = p;
+  final Map<String, String> _settings = {};
+  @override
+  Future<String?> getSetting(String key) async => _settings[key];
+  @override
+  Future<void> setSetting(String key, String value) async =>
+      _settings[key] = value;
 }
 
 /// SQLite local (ADR-0003). Sin red. Migraciones versionadas y probadas.
 class SqliteStore implements LocalStore {
-  static const int schemaVersion = 1;
+  static const int schemaVersion = 2;
 
   /// Migración i crea/actualiza el esquema hacia la versión i+1.
   static const List<List<String>> migrations = [
@@ -60,6 +68,10 @@ class SqliteStore implements LocalStore {
         integrity_valid INTEGER NOT NULL
       )''',
       'CREATE TABLE profile (id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL)',
+    ],
+    // v2: ajustes locales (p. ej. mostrar mapa offline).
+    [
+      'CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
     ],
   ];
 
@@ -139,4 +151,17 @@ class SqliteStore implements LocalStore {
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
+
+  @override
+  Future<String?> getSetting(String key) async {
+    final r = await _db.query('settings', where: 'key = ?', whereArgs: [key]);
+    return r.isEmpty ? null : r.first['value'] as String;
+  }
+
+  @override
+  Future<void> setSetting(String key, String value) => _db.insert(
+        'settings',
+        {'key': key, 'value': value},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
 }

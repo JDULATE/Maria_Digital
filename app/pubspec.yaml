@@ -48,3 +48,5 @@ flutter:
   uses-material-design: true
   assets:
     - assets/tariffs/
+    - assets/map/
+    - assets/map/glyphs/Noto Sans Regular/

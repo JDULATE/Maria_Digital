@@ -80,4 +80,29 @@ void main() {
     await s2.close();
     await dir.delete(recursive: true);
   });
+
+  test('migración v1 -> v2 conserva viajes y crea ajustes', () async {
+    final dir = await Directory.systemTemp.createTemp('md_mig');
+    final path = '${dir.path}/v1.db';
+    // Base creada exactamente como la versión 1 de la app.
+    final v1 = await openDatabase(path, version: 1, onCreate: (db, v) async {
+      for (final sql in SqliteStore.migrations[0]) {
+        await db.execute(sql);
+      }
+    });
+    final m = trip('OLD').toMap();
+    m['anomaly_codes'] = '["a"]';
+    await v1.insert('trips', m);
+    await v1.close();
+
+    final s = await SqliteStore.open(path);
+    expect((await s.loadTrips()).single.tripId, 'OLD');
+    expect(await s.getSetting('show_map'), isNull);
+    await s.setSetting('show_map', '1');
+    expect(await s.getSetting('show_map'), '1');
+    await s.setSetting('show_map', '0');
+    expect(await s.getSetting('show_map'), '0');
+    await s.close();
+    await dir.delete(recursive: true);
+  });
 }

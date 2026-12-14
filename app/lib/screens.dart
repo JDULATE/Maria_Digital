@@ -1,8 +1,11 @@
 import 'package:comparison_engine/comparison_engine.dart';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'data/local_store.dart';
+import 'map/map_pack_store.dart';
 import 'package:trip_domain/trip_domain.dart';
 import 'package:trip_export/trip_export.dart';
 
@@ -314,6 +317,98 @@ class _ComparisonPageState extends State<ComparisonPage> {
             const SizedBox(height: 8),
             Text(r.message),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Ajustes del mapa offline (opcional). Sin paquetes instalados, la app usa el
+/// lienzo simple. Nunca se descargan teselas durante un viaje.
+class MapSettingsPage extends StatefulWidget {
+  final LocalStore store;
+  final MapPackStore packs;
+  const MapSettingsPage({super.key, required this.store, required this.packs});
+
+  @override
+  State<MapSettingsPage> createState() => _MapSettingsPageState();
+}
+
+class _MapSettingsPageState extends State<MapSettingsPage> {
+  List<File> _installed = [];
+  bool _show = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final list = await widget.packs.installed();
+    final show = (await widget.store.getSetting('show_map')) == '1';
+    if (mounted)
+      setState(() {
+        _installed = list;
+        _show = show;
+      });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Mapa offline (opcional)')),
+      body: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          const Text(
+            'Muestra su recorrido sobre las calles, sin Internet. Es solo visual: '
+            'no cambia la distancia, el tiempo ni el importe. Los mapas se instalan '
+            'antes del viaje y ocupan espacio en el teléfono. Sin mapa, la app '
+            'usa el lienzo simple.',
+          ),
+          const SizedBox(height: 12),
+          SwitchListTile(
+            title: const Text('Mostrar mapa durante el viaje'),
+            subtitle: Text(_installed.isEmpty
+                ? 'Instale un paquete de mapa para activarlo'
+                : 'Usa el paquete instalado'),
+            value: _show && _installed.isNotEmpty,
+            onChanged: _installed.isEmpty
+                ? null
+                : (v) async {
+                    await widget.store.setSetting('show_map', v ? '1' : '0');
+                    await _load();
+                  },
+          ),
+          const Divider(),
+          const Text('Paquetes instalados',
+              style: TextStyle(fontWeight: FontWeight.bold)),
+          if (_installed.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text('Ninguno.'),
+            ),
+          for (final f in _installed)
+            ListTile(
+              title: Text(f.uri.pathSegments.last),
+              subtitle:
+                  Text('${(f.lengthSync() / 1048576).toStringAsFixed(1)} MB'),
+              trailing: IconButton(
+                icon: const Icon(Icons.delete_outline),
+                tooltip: 'Quitar paquete',
+                onPressed: () async {
+                  await widget.packs.remove(f);
+                  await _load();
+                },
+              ),
+            ),
+          const SizedBox(height: 12),
+          const Text(
+            'Datos de mapa: © OpenMapTiles © OpenStreetMap contributors (ODbL). '
+            'Esta función es informativa y no sustituye al taxímetro oficial.',
+            style: TextStyle(fontSize: 12, color: Colors.grey),
+          ),
         ],
       ),
     );
