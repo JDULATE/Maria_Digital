@@ -28,6 +28,8 @@ dependencies:
   sqflite: ^2.3.0
   # Ubicación nativa (ADR-0009). Sin red; ver DEPENDENCY_SELECTION.md
   geolocator: ^14.0.0
+  # Mapa vectorial offline opcional (ADR-0010, rama feature/mapa-offline)
+  maplibre_gl: ^0.26.2
   path: ^1.9.0
   path_provider: ^2.1.3
   # SHA-256 para cadena de integridad local (Fase 6)
