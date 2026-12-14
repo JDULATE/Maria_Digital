@@ -1,9 +1,11 @@
 import 'package:fare_engine/fare_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:trace_engine/trace_engine.dart';
+import 'package:trip_export/trip_export.dart' show DriverProfile;
 import 'package:trip_domain/trip_domain.dart';
 
 import 'route_canvas.dart';
+import 'screens.dart';
 
 void main() {
   runApp(const MariaDigitalApp());
@@ -39,6 +41,8 @@ class _HomePageState extends State<HomePage> {
   int _distanceMeters = 0;
   int _elapsedSeconds = 0;
   int _waitingSeconds = 0;
+  final List<TripSummary> _history = [];
+  DriverProfile? _profile; // null = invitado
   final List<TracePoint> _trace = []; // muestras aceptadas (solo dibujo)
   String _gpsQuality = 'No disponible'; // buena / degradada / no disponible
 
@@ -55,10 +59,20 @@ class _HomePageState extends State<HomePage> {
           IconButton(
             icon: const Icon(Icons.person_outline),
             tooltip: 'Perfil local del conductor (opcional)',
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ProfilePage()),
+            onPressed: () async {
+              final p = await Navigator.of(context).push<DriverProfile?>(
+                MaterialPageRoute(
+                    builder: (_) => ProfilePage(initial: _profile)),
               );
+              setState(() => _profile = p);
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.history),
+            tooltip: 'Historial y recibos',
+            onPressed: () {
+              Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => HistoryPage(trips: List.of(_history))));
             },
           ),
         ],
@@ -149,7 +163,9 @@ class _HomePageState extends State<HomePage> {
             TextButton(
               onPressed: () {
                 Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ComparisonPage()),
+                  MaterialPageRoute(
+                      builder: (_) => ComparisonPage(
+                          lastTrip: _history.isEmpty ? null : _history.last)),
                 );
               },
               child: const Text(
@@ -220,6 +236,24 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       _tripState = TripState.completed;
       _amountCents = breakdown.roundedCents;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      _history.add(TripSummary(
+        tripId: 'T$now',
+        startedAtMs: now - _elapsedSeconds * 1000,
+        finishedAtMs: now,
+        durationSeconds: _elapsedSeconds,
+        distanceMeters: _distanceMeters.toDouble(),
+        amountCents: breakdown.roundedCents,
+        tariffCategory: _profile?.tariffCategory ?? 'regular_sedan',
+        tariffPackageId: _tariffPackage.id,
+        tariffPackageVersion: _tariffPackage.version,
+        gpsQuality: _gpsQuality,
+        acceptedSamples: _trace.length,
+        rejectedSamples: 0,
+        anomalyCodes: const [],
+        hasLongGap: false,
+        integrityValid: true,
+      ));
     });
   }
 
@@ -243,67 +277,6 @@ class _HomePageState extends State<HomePage> {
       _amountCents = b.roundedCents;
       _gpsQuality = 'buena';
     });
-  }
-}
-
-/// Pantalla de perfil local del conductor (opcional, uso invitado por defecto).
-class ProfilePage extends StatelessWidget {
-  const ProfilePage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Perfil del conductor (local, opcional)'),
-      ),
-      body: const Padding(
-        padding: EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Perfil local opcional',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            SizedBox(height: 16),
-            Text(
-              'El uso invitado está activo por defecto. Este perfil es local y opcional; '
-              'solo organiza identidad, vehículo e historial del conductor. No hay '
-              'cuenta en la nube ni login remoto.',
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Pantalla de comparación manual (Fase 5 completa la lógica). Fase 1 solo la esqueleto.
-class ComparisonPage extends StatelessWidget {
-  const ComparisonPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Comparación manual'),
-      ),
-      body: const Padding(
-        padding: EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Comparar dos mediciones',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            SizedBox(height: 16),
-            Text(
-              'Cada persona mide en su propio teléfono. Aquí se ingresan la distancia '
-              'y el monto del recibo de la otra persona como datos introducidos '
-              'manualmente. Nunca modifican ningún viaje propio. Una discrepancia no '
-              'es prueba de fraude.',
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 

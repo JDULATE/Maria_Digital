@@ -20,6 +20,10 @@ dependencies:
     path: ../packages/fare_engine
   trace_engine:
     path: ../packages/trace_engine
+  comparison_engine:
+    path: ../packages/comparison_engine
+  trip_export:
+    path: ../packages/trip_export
   # Persistencia local SQLite para viajes, recibos e integridad (Fase 2+)
   sqflite: ^2.3.0
   path: ^1.9.0

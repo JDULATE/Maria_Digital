@@ -1,6 +1,6 @@
 # Progreso — María Digital
 
-**Última actualización:** 11 de diciembre de 2026
+**Última actualización:** 14 de diciembre de 2026
 **Repositorio:** https://github.com/JDULATE/Maria_Digital
 **Commit actual:** `cae2565` (rama `feature/fase-3-motor-tarifario`, local, sin push)
 **Ramas de trabajo:** `feature/fase-0a-cierre-legal` (`e175e61`), `feature/fase-1-base-flutter` (`48ffd49`), `feature/fase-2-gps-persistencia` (`cada6c2`)
@@ -91,14 +91,31 @@
 
 ---
 
-## Fases 4–9
+## Fase 4 — Trazo del recorrido (lienzo simple)
+**Estado:** Completada (mapa offline opcional: no implementado, por decisión).
+- `packages/trace_engine` (Douglas-Peucker, Viewport; 9 pruebas) y `app/lib/route_canvas.dart` (CustomPainter, tope de puntos dibujados, prueba con 5.000 puntos). Dibujo separado del cálculo.
+- Pendiente: medir costo de CPU/batería en dispositivo real.
 
-**Estado:** No iniciadas (plan en `docs/phases/`).
+## Fase 5 — Perfil, historial, recibos, comparación manual
+**Estado:** Parcial. Lógica en `packages/trip_export` (recibo determinista, JSON/CSV, filtros, perfil, comparación manual inmutable; 25 pruebas) y pantallas en `app/lib/screens.dart` (perfil, historial, recibo, comparación) con 8 pruebas de widget.
+- Pendiente: persistencia SQLite (historial y perfil hoy solo en memoria de sesión), migraciones, PDF y exportación compartible desde la UI.
 
-- Fase 4 (trazo del recorrido, lienzo simple): pendiente.
-- Fase 5 (perfil, historial, recibos, comparación manual): pendiente.
-- Fase 6 (integridad, comparación): parcialmente implementada en packages/integrity.
-- Fases 7–9 (rendimiento, regulatorio, publicación): pendientes.
+## Fase 6 — Integridad y comparación
+**Estado:** Parcial. `packages/comparison_engine` (umbrales provisionales, NO_CONCLUYENTE, códigos de anomalía, señal de ubicación simulada; 24 pruebas) + `docs/architecture/THREAT_MODEL.md`. Cadena SHA-256 en `packages/integrity`.
+- Pendiente: conectar la cadena y la señal de ubicación simulada a la captura real de GPS.
+
+## Fases 7–9
+**Estado:** Solo documentación/borradores (requieren personas y dispositivos reales).
+- Fase 7: `docs/testing/FIELD_VALIDATION_PROTOCOL.md`, `FIELD_REPORT_TEMPLATE.md` (todas las mediciones PENDIENTES).
+- Fase 8: `docs/legal/REGULATORY_GAP_PLAN.md`, `CTP_ARESEP_CONSULTATION_DRAFT.md` (sin enviar; requiere revisión legal).
+- Fase 9: `docs/release/*` (checklist, privacidad, retención, permisos, tarifas, notas). No existen `app/android` ni `app/ios`, ni LICENSE.
+
+## Bloqueos que requieren al dueño
+1. Integrar GPS real (plugin de ubicación; depende del spike 0B) — hoy el viaje es simulado.
+2. Dispositivos Android/iOS para Fases 0B y 7.
+3. Verificar norma CTP (S-10), revisión legal, enviar consulta CTP/ARESEP.
+4. Definir licencia, claves de firma, plazos de retención.
+5. Autorizar push/merge a `main`.
 
 ---
 
