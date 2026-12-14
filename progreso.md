@@ -115,6 +115,11 @@
 - Corregidos 3 defectos de `gps_engine`: el vacío largo nunca se detectaba; el reposo (jitter y coordenadas idénticas) degradaba la calidad y contaba como rechazo; comparaba relojes distintos (time_inconsistency).
 - Guía de prueba en teléfono: `docs/testing/ANDROID_DEVICE_TEST_GUIDE.md`.
 
+## Medidor acumulativo y pruebas en Android (14 dic 2026)
+- Probado en un Xiaomi 2409BRN2CL (Android 15): app instalada, 0 solicitudes de ubicación sin viaje, viaje real guardado con integridad válida.
+- Encontrado y corregido: redondeo era a 10 centavos (no ₡10); fechas de vigencia erróneas; reposo contado como rechazo.
+- Nuevo `FareMeter` (acumulado con piso en el mínimo; distancia o tiempo según velocidad frontera), confirmado por el propietario; equivalencia ARESEP pendiente de revisión legal (ADR-0004).
+
 ## Bloqueos que requieren al dueño
 1. Instalar Android Studio/SDK y probar en el teléfono (guía arriba). Nunca se ha compilado un APK.
 2. iPhone para iOS (segundo plano iOS sin declarar).

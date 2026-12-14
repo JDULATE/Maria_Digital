@@ -33,3 +33,9 @@ La tarifa debe calcularse localmente, de forma determinista, con aritmética exa
 - Confirmar categorías y bases aplicables.
 - Revisión legal antes de presentar un monto como oficial.
 - Consulta a CTP/ARESEP sobre vía de aprobación (Fase 8).
+
+## Actualización 14/12/2026 — Medidor acumulativo (FareMeter)
+
+El propietario confirmó el funcionamiento de la maría: el valor del viaje se acumula desde cero; el mínimo (banderazo) es un piso; el medidor solo sube cuando el acumulado lo supera. En cada tramo se cobra una sola cosa: distancia (a la tarifa por km) si va a o sobre la velocidad frontera, o tiempo (a la tarifa por hora) si va por debajo. Implementado en `packages/fare_engine/lib/src/fare_meter.dart` con aritmética entera (mm y ms). El cálculo anterior (`FareEngine`: banderazo + km adicionales + demora sumada) queda solo como referencia y la app ya no lo usa.
+
+**Pendiente:** confirmar la equivalencia exacta con la metodología ARESEP S-12/S-13 y revisión legal (brecha G-10). Se desconoce si la regla oficial de la mitad (₡5) redondea hacia arriba; hoy se redondea hacia arriba.

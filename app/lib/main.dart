@@ -76,7 +76,6 @@ class _HomePageState extends State<HomePage> {
       0; // importe en centavos de colon (punto fijo, nunca double)
   int _distanceMeters = 0;
   int _elapsedSeconds = 0;
-  int _waitingSeconds = 0;
   final List<TripSummary> _history = [];
   DriverProfile? _profile; // null = invitado
   TripRecorder? _recorder;
@@ -88,7 +87,7 @@ class _HomePageState extends State<HomePage> {
 
   // Paquete tarifario por defecto (regular / sedán). Fase 5 permitirá elegir categoría.
   final TariffPackage _tariffPackage = ReferenceTariffPackages.regularSedan;
-  final FareEngine _fareEngine = FareEngine();
+  final FareMeter _fareMeter = const FareMeter();
 
   @override
   Widget build(BuildContext context) {
@@ -260,7 +259,6 @@ class _HomePageState extends State<HomePage> {
       _trace.clear();
       _distanceMeters = 0;
       _elapsedSeconds = 0;
-      _waitingSeconds = 0;
       _gpsQuality = 'no_disponible';
     });
     // El paquete tarifario queda fijado al iniciar el viaje (regla 7).
@@ -292,17 +290,14 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       _distanceMeters = s.distanceMeters.round();
       _elapsedSeconds = s.elapsedSeconds;
-      _waitingSeconds = s.waitingSeconds;
       _gpsQuality = s.gpsQuality;
       _trace
         ..clear()
         ..addAll(s.trace);
-      _amountCents = _fareEngine
-          .breakdown(
+      _amountCents = _fareMeter
+          .calculate(
             package: _tariffPackage,
-            distanceMeters: _distanceMeters,
-            durationSeconds: _elapsedSeconds,
-            waitingSeconds: _waitingSeconds,
+            segments: s.fareSegments,
             nowMs: DateTime.now().millisecondsSinceEpoch,
           )
           .roundedCents;
@@ -315,11 +310,9 @@ class _HomePageState extends State<HomePage> {
     // Libera el GPS de inmediato al finalizar (ADR-0002).
     final s = await rec.stop();
     _recorder = null;
-    final breakdown = _fareEngine.breakdown(
+    final breakdown = _fareMeter.calculate(
       package: _tariffPackage,
-      distanceMeters: s.distanceMeters.round(),
-      durationSeconds: s.elapsedSeconds,
-      waitingSeconds: s.waitingSeconds,
+      segments: s.fareSegments,
       nowMs: DateTime.now().millisecondsSinceEpoch,
     );
     final now = DateTime.now().millisecondsSinceEpoch;

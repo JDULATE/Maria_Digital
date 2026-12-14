@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:fare_engine/fare_engine.dart';
 import 'package:gps_engine/gps_engine.dart';
 import 'package:trace_engine/trace_engine.dart';
 
@@ -16,6 +17,9 @@ class RecorderSnapshot {
   final Set<String> reasonCodes;
   final List<TracePoint> trace;
 
+  /// Tramos (distancia, tiempo) para el medidor acumulativo.
+  final List<FareSegment> fareSegments;
+
   const RecorderSnapshot({
     this.distanceMeters = 0,
     this.elapsedSeconds = 0,
@@ -26,6 +30,7 @@ class RecorderSnapshot {
     this.hasLongGap = false,
     this.reasonCodes = const {},
     this.trace = const [],
+    this.fareSegments = const [],
   });
 }
 
@@ -100,6 +105,7 @@ class TripRecorder {
       rejectedSamples: r.rejectedCount,
       hasLongGap: r.hasLongGap,
       reasonCodes: r.reasonCodes,
+      fareSegments: _fareSegments(_samples),
       trace: [
         for (final s in acc)
           TracePoint(
@@ -108,6 +114,25 @@ class TripRecorder {
               providerTimeMs: s.providerTimeMs),
       ],
     );
+  }
+
+  /// Tramos entre muestras consecutivas con precisión válida. Se omiten los
+  /// saltos imposibles y los vacíos largos (no medidos, no se cobran).
+  List<FareSegment> _fareSegments(List<GpsSample> raw) {
+    final out = <FareSegment>[];
+    GpsSample? prev;
+    for (final b in raw) {
+      if ((b.accuracyMeters ?? 0) > engine.config.maxAccuracyMeters) continue;
+      final a = prev;
+      prev = b;
+      if (a == null) continue;
+      final dt = b.providerTimeMs - a.providerTimeMs;
+      if (dt <= 0 || dt > engine.config.longGapSeconds * 1000) continue;
+      final m = _approxMeters(a, b);
+      if (m / (dt / 1000) > engine.config.maxSpeedMps) continue;
+      out.add(FareSegment(millimeters: (m * 1000).round(), milliseconds: dt));
+    }
+    return out;
   }
 
   /// Tiempo (s) con velocidad bajo la frontera tarifaria entre muestras
