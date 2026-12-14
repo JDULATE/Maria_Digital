@@ -1,5 +1,8 @@
 import 'package:comparison_engine/comparison_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'data/local_store.dart';
 import 'package:trip_domain/trip_domain.dart';
 import 'package:trip_export/trip_export.dart';
 
@@ -81,29 +84,96 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 }
 
-/// Historial de viajes de la sesión con recibo reproducible.
-class HistoryPage extends StatelessWidget {
-  final List<TripSummary> trips;
-  const HistoryPage({super.key, required this.trips});
+/// Historial de viajes guardados localmente, con recibo, exportación y borrado
+/// explícitos (solo por decisión del usuario).
+class HistoryPage extends StatefulWidget {
+  final LocalStore store;
+  const HistoryPage({super.key, required this.store});
+
+  @override
+  State<HistoryPage> createState() => _HistoryPageState();
+}
+
+class _HistoryPageState extends State<HistoryPage> {
+  List<TripSummary>? _trips;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  Future<void> _reload() async {
+    final t = await widget.store.loadTrips();
+    if (mounted) setState(() => _trips = t);
+  }
+
+  Future<void> _export() async {
+    // Exportación solo bajo acción del usuario; sin perfil, sin trazas.
+    final json = exportHistoryJson(_trips ?? const []);
+    await Clipboard.setData(ClipboardData(text: json));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Historial copiado como JSON (sin perfil ni trazas).')));
+  }
+
+  Future<void> _deleteAll() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Borrar historial'),
+        content: const Text(
+            'Se borrarán todos los viajes guardados en este teléfono. No se puede deshacer.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('Cancelar')),
+          FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Borrar todo')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await widget.store.deleteAllTrips();
+      await _reload();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final trips = _trips;
     return Scaffold(
-      appBar: AppBar(title: const Text('Historial')),
-      body: trips.isEmpty
-          ? const Center(child: Text('Aún no hay viajes completados.'))
-          : ListView(
-              children: [
-                for (final t in trips.reversed)
-                  ListTile(
-                    title: Text(formatColones(t.amountCents)),
-                    subtitle: Text(
-                        '${formatDateTime(t.startedAtMs)} · ${formatKm(t.distanceMeters)}'),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => ReceiptPage(trip: t))),
-                  ),
-              ],
-            ),
+      appBar: AppBar(
+        title: const Text('Historial'),
+        actions: [
+          IconButton(
+              icon: const Icon(Icons.ios_share),
+              tooltip: 'Exportar historial (JSON)',
+              onPressed: trips == null || trips.isEmpty ? null : _export),
+          IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: 'Borrar historial',
+              onPressed: trips == null || trips.isEmpty ? null : _deleteAll),
+        ],
+      ),
+      body: trips == null
+          ? const Center(child: CircularProgressIndicator())
+          : trips.isEmpty
+              ? const Center(child: Text('Aún no hay viajes completados.'))
+              : ListView(
+                  children: [
+                    for (final t in trips.reversed)
+                      ListTile(
+                        title: Text(formatColones(t.amountCents)),
+                        subtitle: Text(
+                            '${formatDateTime(t.startedAtMs)} · ${formatKm(t.distanceMeters)}'),
+                        onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                                builder: (_) => ReceiptPage(trip: t))),
+                      ),
+                  ],
+                ),
     );
   }
 }

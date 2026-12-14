@@ -53,3 +53,9 @@ Cada dependencia debe justificarse por costo en tamaño, memoria y batería (reg
 ## Estado
 
 Lista de candidatos preliminar; versiones no fijadas. Las versiones se resolverán con `flutter pub` y se registrarán en `pubspec.yaml` con restricciones acotadas.
+
+## Adopciones registradas (Fase 5)
+
+- `sqflite` + `path` + `path_provider`: persistencia SQLite local de viajes y perfil (ADR-0003). Sin red.
+- `sqflite_common_ffi` (**solo dev_dependency**): permite probar el repositorio y las migraciones en la VM; no entra en el binario de la app. Pendiente: confirmar licencia en la auditoría de la Fase 9.
+- `crypto` y `flutter_secure_storage` siguen declaradas en `app/pubspec.yaml` pero sin uso en `app/lib`; revisar y retirar si no se necesitan (regla 2).

@@ -26,7 +26,8 @@ void main() {
 
   testWidgets('comparación clasifica y nunca acusa', (t) async {
     await t.pumpWidget(const MariaDigitalApp());
-    await t.tap(find.text('Comparar con otro recibo (datos introducidos manualmente)'));
+    await t.tap(
+        find.text('Comparar con otro recibo (datos introducidos manualmente)'));
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField).at(0), '5000');
     await t.enterText(find.byType(TextField).at(1), '5800');

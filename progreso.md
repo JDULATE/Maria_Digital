@@ -97,8 +97,8 @@
 - Pendiente: medir costo de CPU/batería en dispositivo real.
 
 ## Fase 5 — Perfil, historial, recibos, comparación manual
-**Estado:** Parcial. Lógica en `packages/trip_export` (recibo determinista, JSON/CSV, filtros, perfil, comparación manual inmutable; 25 pruebas) y pantallas en `app/lib/screens.dart` (perfil, historial, recibo, comparación) con 8 pruebas de widget.
-- Pendiente: persistencia SQLite (historial y perfil hoy solo en memoria de sesión), migraciones, PDF y exportación compartible desde la UI.
+**Estado:** Casi completa. Persistencia SQLite (`app/lib/data/local_store.dart`: viajes inmutables, perfil, migraciones versionadas; 5 pruebas con sqflite_common_ffi), historial con exportación JSON y borrado explícito. Lógica en `packages/trip_export` (recibo determinista, JSON/CSV, filtros, perfil, comparación manual inmutable; 25 pruebas) y pantallas en `app/lib/screens.dart` (perfil, historial, recibo, comparación) con 8 pruebas de widget.
+- Pendiente: PDF/archivo compartible (hoy la exportación copia JSON al portapapeles), prueba en dispositivo real de la base en disco.
 
 ## Fase 6 — Integridad y comparación
 **Estado:** Parcial. `packages/comparison_engine` (umbrales provisionales, NO_CONCLUYENTE, códigos de anomalía, señal de ubicación simulada; 24 pruebas) + `docs/architecture/THREAT_MODEL.md`. Cadena SHA-256 en `packages/integrity`.

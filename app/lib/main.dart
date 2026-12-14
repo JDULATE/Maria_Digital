@@ -1,18 +1,27 @@
 import 'package:fare_engine/fare_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:trace_engine/trace_engine.dart';
 import 'package:trip_export/trip_export.dart' show DriverProfile;
 import 'package:trip_domain/trip_domain.dart';
 
+import 'data/local_store.dart';
 import 'route_canvas.dart';
 import 'screens.dart';
 
-void main() {
-  runApp(const MariaDigitalApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Almacenamiento 100 % local (SQLite). Sin red.
+  final dir = await getApplicationDocumentsDirectory();
+  final store = await SqliteStore.open(p.join(dir.path, 'maria_digital.db'));
+  runApp(MariaDigitalApp(store: store));
 }
 
 class MariaDigitalApp extends StatelessWidget {
-  const MariaDigitalApp({super.key});
+  /// Almacén local; si es null se usa uno en memoria (pruebas).
+  final LocalStore? store;
+  const MariaDigitalApp({super.key, this.store});
 
   @override
   Widget build(BuildContext context) {
@@ -22,19 +31,40 @@ class MariaDigitalApp extends StatelessWidget {
         colorSchemeSeed: const Color(0xFF1A5F7A),
         useMaterial3: true,
       ),
-      home: const HomePage(),
+      home: HomePage(store: store),
     );
   }
 }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final LocalStore? store;
+  const HomePage({super.key, this.store});
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends State<HomePage> {
+  late final LocalStore _store = widget.store ?? InMemoryStore();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSaved();
+  }
+
+  Future<void> _loadSaved() async {
+    final trips = await _store.loadTrips();
+    final profile = await _store.loadProfile();
+    if (!mounted) return;
+    setState(() {
+      _history
+        ..clear()
+        ..addAll(trips);
+      _profile = profile;
+    });
+  }
+
   TripState _tripState = TripState.inactive;
   int _amountCents =
       0; // importe en centavos de colon (punto fijo, nunca double)
@@ -64,15 +94,18 @@ class _HomePageState extends State<HomePage> {
                 MaterialPageRoute(
                     builder: (_) => ProfilePage(initial: _profile)),
               );
+              await _store.saveProfile(p);
+              if (!mounted) return;
               setState(() => _profile = p);
             },
           ),
           IconButton(
             icon: const Icon(Icons.history),
             tooltip: 'Historial y recibos',
-            onPressed: () {
-              Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => HistoryPage(trips: List.of(_history))));
+            onPressed: () async {
+              await Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => HistoryPage(store: _store)));
+              await _loadSaved();
             },
           ),
         ],
@@ -237,7 +270,7 @@ class _HomePageState extends State<HomePage> {
       _tripState = TripState.completed;
       _amountCents = breakdown.roundedCents;
       final now = DateTime.now().millisecondsSinceEpoch;
-      _history.add(TripSummary(
+      final summary = TripSummary(
         tripId: 'T$now',
         startedAtMs: now - _elapsedSeconds * 1000,
         finishedAtMs: now,
@@ -253,7 +286,9 @@ class _HomePageState extends State<HomePage> {
         anomalyCodes: const [],
         hasLongGap: false,
         integrityValid: true,
-      ));
+      );
+      _history.add(summary);
+      _store.addTrip(summary);
     });
   }
 
