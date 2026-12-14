@@ -91,8 +91,7 @@ class FareEngine {
     if (valid) {
       flagfall = package.flagfallCents;
       if (distanceMeters > 1000) {
-        distanceCharge =
-            ((distanceMeters - 1000) * package.perKmCents) ~/ 1000;
+        distanceCharge = ((distanceMeters - 1000) * package.perKmCents) ~/ 1000;
       }
       if (waitingSeconds > 0) {
         waitingCharge = (waitingSeconds * package.perHourCents) ~/ 3600;
@@ -100,9 +99,7 @@ class FareEngine {
     }
 
     final subtotal = flagfall + distanceCharge + waitingCharge;
-    final rounded = valid
-        ? package.roundingPolicy.round(subtotal)
-        : 0;
+    final rounded = valid ? package.roundingPolicy.round(subtotal) : 0;
 
     return FareCalculationBreakdown(
       flagfallCents: flagfall,

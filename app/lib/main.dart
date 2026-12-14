@@ -344,7 +344,10 @@ class _HomePageState extends State<HomePage> {
       gpsQuality: s.gpsQuality,
       acceptedSamples: s.acceptedSamples,
       rejectedSamples: s.rejectedSamples,
-      anomalyCodes: s.reasonCodes.toList()..sort(),
+      // stopped_jitter es reposo normal, no una anomalía.
+      anomalyCodes: (s.reasonCodes.toList()..sort())
+          .where((c) => c != 'stopped_jitter')
+          .toList(),
       hasLongGap: s.hasLongGap,
       integrityHash: sealed.lastHash,
       integrityValid: sealed.valid,

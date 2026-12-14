@@ -116,13 +116,13 @@ class RoundingPolicy {
   /// Fecha desde la cual aplica esta política (ms desde epoch).
   final int effectiveFromMs;
 
-  /// Moneda de menor denominación disponible (ej. 10 para ₡10).
+  /// Moneda de menor denominación disponible, en CENTAVOS (₡10 = 1000).
   final int minDenominationCents;
 
   const RoundingPolicy({
     required this.mode,
     required this.effectiveFromMs,
-    this.minDenominationCents = 10,
+    this.minDenominationCents = 1000,
   });
 
   /// Redondea [amountCents] según la política.
@@ -156,12 +156,12 @@ class ReferenceTariffPackages {
   /// Política de redondeo vigente desde 01/07/2026 (retiro de moneda ₡5).
   static const RoundingPolicy roundingPolicy10 = RoundingPolicy(
     mode: 'nearest_10',
-    effectiveFromMs: 1_677_590_400_000, // 01/07/2026 00:00:00 UTC
-    minDenominationCents: 10,
+    effectiveFromMs: 1_782_864_000_000, // 01/07/2026 00:00:00 UTC
+    minDenominationCents: 1000, // ₡10 = 1000 centavos
   );
 
   /// Fecha de vigencia de RE-0139-IT-2026: 27/10/2026.
-  static const int validFrom2026 = 1_777_270_400_000; // 27/10/2026 00:00:00 UTC
+  static const int validFrom2026 = 1_793_059_200_000; // 27/10/2026 00:00:00 UTC
 
   /// Tarifa regular / sedán.
   static const TariffPackage regularSedan = TariffPackage(
@@ -269,8 +269,13 @@ class ReferenceTariffPackages {
   );
 
   /// Lista de todos los paquetes de referencia.
-  static List<TariffPackage> get all =>
-      [regularSedan, regularAdapted, regularRural, airportSedan, airportMicrobus];
+  static List<TariffPackage> get all => [
+        regularSedan,
+        regularAdapted,
+        regularRural,
+        airportSedan,
+        airportMicrobus
+      ];
 
   /// Busca un paquete por categoría (operationBase_vehicleType).
   static TariffPackage? byCategory(String categoryKey) {
