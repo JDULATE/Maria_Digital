@@ -100,10 +100,13 @@ class GpsSample {
 enum SampleDecision {
   /// Muestra aceptada y acumulada en la distancia.
   accepted,
+
   /// Muestra rechazada (no se acumula).
   rejected,
+
   /// Muestra marcada como sospechosa (se acumula pero con alerta).
   suspicious,
+
   /// Muestra aún no evaluada.
   pending,
 }
@@ -131,6 +134,9 @@ class DistanceResult {
   /// Indica si hubo vacíos largos no medidos.
   final bool hasLongGap;
 
+  /// Muestras aceptadas (para dibujar el trazo y medir tiempo de demora).
+  final List<GpsSample> acceptedSamples;
+
   const DistanceResult({
     required this.totalMeters,
     required this.acceptedCount,
@@ -139,6 +145,7 @@ class DistanceResult {
     required this.reasonCodes,
     required this.gpsQuality,
     required this.hasLongGap,
+    this.acceptedSamples = const [],
   });
 }
 

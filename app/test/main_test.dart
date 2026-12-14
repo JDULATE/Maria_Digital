@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maria_digital/main.dart';
+
+import 'fake_location.dart';
 import 'package:trip_domain/trip_domain.dart';
 
 void main() {
   testWidgets('el invitado inicia sin cuenta y el estado inicial es inactivo',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const MariaDigitalApp());
+    await tester
+        .pumpWidget(MariaDigitalApp(locationProvider: FakeLocationProvider()));
 
     // Pantalla principal visible
     expect(find.text('María Digital'), findsOneWidget);
@@ -25,7 +28,8 @@ void main() {
   testWidgets(
       'iniciar y finalizar viaje transiciona por estados inactivo/activo/completado',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const MariaDigitalApp());
+    await tester
+        .pumpWidget(MariaDigitalApp(locationProvider: FakeLocationProvider()));
 
     expect(find.text(TripState.inactive.label), findsOneWidget);
     expect(find.text(TripState.active.label), findsNothing);
@@ -48,7 +52,8 @@ void main() {
 
   testWidgets('puede navegar a pantalla de perfil local opcional',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const MariaDigitalApp());
+    await tester
+        .pumpWidget(MariaDigitalApp(locationProvider: FakeLocationProvider()));
 
     await tester.tap(find.byIcon(Icons.person_outline));
     await tester.pumpAndSettle();
@@ -60,7 +65,8 @@ void main() {
 
   testWidgets('puede navegar a pantalla de comparación manual',
       (WidgetTester tester) async {
-    await tester.pumpWidget(const MariaDigitalApp());
+    await tester
+        .pumpWidget(MariaDigitalApp(locationProvider: FakeLocationProvider()));
 
     await tester.tap(
         find.text('Comparar con otro recibo (datos introducidos manualmente)'));

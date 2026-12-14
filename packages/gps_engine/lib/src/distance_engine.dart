@@ -76,6 +76,8 @@ class DistanceEngine {
 
     // Procesar segmentos consecutivos (pasos 3-9).
     GpsSample? lastAccepted;
+    int? lastSeenMs; // última muestra con precisión válida (aceptada o no)
+    int jitterCount = 0; // reposo normal: no es un fallo del GPS
     bool vehicleStopped = false;
     bool hasLongGap = false;
 
@@ -95,13 +97,25 @@ class DistanceEngine {
         final segment = _evaluateSegment(lastAccepted, current, vehicleStopped);
         vehicleStopped = segment.vehicleStopped;
 
+        // Vacío largo respecto a la última muestra aceptada (paso 9). Se mide
+        // ANTES de actualizar lastAccepted.
+        final gapSeconds = (current.providerTimeMs - lastSeenMs!) ~/ 1000;
+        if (gapSeconds > config.longGapSeconds) {
+          hasLongGap = true;
+          reasonCodes.add('long_gap');
+        }
+
         switch (segment.decision) {
           case SampleDecision.accepted:
             accepted.add(current);
             lastAccepted = current;
             break;
           case SampleDecision.rejected:
-            rejectedCount++;
+            if (segment.reasonCodes.contains('stopped_jitter')) {
+              jitterCount++;
+            } else {
+              rejectedCount++;
+            }
             reasonCodes.addAll(segment.reasonCodes);
             break;
           case SampleDecision.suspicious:
@@ -114,18 +128,12 @@ class DistanceEngine {
             // No debería ocurrir aquí.
             break;
         }
-
-        // Detectar vacío largo entre muestras consecutivas (paso 9).
-        final gapSeconds = (current.providerTimeMs - lastAccepted.providerTimeMs) ~/ 1000;
-        if (gapSeconds > config.longGapSeconds) {
-          hasLongGap = true;
-          reasonCodes.add('long_gap');
-        }
       } else {
         // Primera muestra válida.
         accepted.add(current);
         lastAccepted = current;
       }
+      lastSeenMs = current.providerTimeMs;
     }
 
     final totalMeters = _accumulateDistance(accepted);
@@ -133,7 +141,7 @@ class DistanceEngine {
       accepted.length,
       rejectedCount,
       suspiciousCount,
-      samples.length,
+      samples.length - jitterCount,
     );
 
     return DistanceResult(
@@ -144,6 +152,7 @@ class DistanceEngine {
       reasonCodes: reasonCodes,
       gpsQuality: gpsQuality,
       hasLongGap: hasLongGap,
+      acceptedSamples: List.unmodifiable(accepted),
     );
   }
 
@@ -163,10 +172,6 @@ class DistanceEngine {
     if (sample.receivedMonotonicMs <= 0) {
       reasons.add('invalid_received_time');
     }
-    if (sample.receivedMonotonicMs < sample.providerTimeMs - 60000) {
-      // Recepción más de 1 minuto antes del proveedor es sospechosa.
-      reasons.add('time_inconsistency');
-    }
     if (sample.isMocked) {
       reasons.add('mocked_location');
     }
@@ -181,25 +186,16 @@ class DistanceEngine {
   List<GpsSample> _removeDuplicatesAndOutOfOrder(List<GpsSample> samples) {
     final result = <GpsSample>[];
     int lastTime = -1;
-    double? lastLat;
-    double? lastLon;
 
     for (final sample in samples) {
       // Fuera de orden: tiempo menor o igual al anterior.
       if (sample.providerTimeMs <= lastTime) {
         continue;
       }
-      // Duplicado: mismas coordenadas exactas.
-      if (lastLat != null &&
-          lastLon != null &&
-          sample.latitude == lastLat &&
-          sample.longitude == lastLon) {
-        continue;
-      }
+      // Mismas coordenadas con tiempo posterior NO es duplicado: es un
+      // vehículo detenido (el jitter lo trata el paso 7).
       result.add(sample);
       lastTime = sample.providerTimeMs;
-      lastLat = sample.latitude;
-      lastLon = sample.longitude;
     }
 
     return result;
@@ -224,7 +220,8 @@ class DistanceEngine {
     );
 
     // Calcular tiempo transcurrido.
-    final deltaSeconds = (current.providerTimeMs - previous.providerTimeMs) / 1000.0;
+    final deltaSeconds =
+        (current.providerTimeMs - previous.providerTimeMs) / 1000.0;
 
     // Suprimir jitter con vehículo detenido (paso 7).
     if (vehicleStopped && distanceM <= config.stoppedJitterRadiusMeters) {
@@ -301,10 +298,12 @@ class DistanceEngine {
     return _earthRadiusMeters * c;
   }
 
-  double _degreesToRadians(double degrees) => degrees * 3.141592653589793 / 180.0;
+  double _degreesToRadians(double degrees) =>
+      degrees * 3.141592653589793 / 180.0;
 
   /// Evalúa la calidad general del GPS basada en conteos.
-  String _evaluateGpsQuality(int accepted, int rejected, int suspicious, int total) {
+  String _evaluateGpsQuality(
+      int accepted, int rejected, int suspicious, int total) {
     if (total == 0) return 'no_disponible';
     final rejectedRatio = (rejected + suspicious) / total;
     if (rejectedRatio > 0.5) return 'no_disponible';

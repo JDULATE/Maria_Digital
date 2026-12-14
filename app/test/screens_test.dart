@@ -2,16 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:maria_digital/main.dart';
 
+import 'fake_location.dart';
+
 void main() {
   testWidgets('historial vacío para invitado', (t) async {
-    await t.pumpWidget(const MariaDigitalApp());
+    await t
+        .pumpWidget(MariaDigitalApp(locationProvider: FakeLocationProvider()));
     await t.tap(find.byIcon(Icons.history));
     await t.pumpAndSettle();
     expect(find.text('Aún no hay viajes completados.'), findsOneWidget);
   });
 
   testWidgets('viaje completado aparece en historial con recibo', (t) async {
-    await t.pumpWidget(const MariaDigitalApp());
+    await t
+        .pumpWidget(MariaDigitalApp(locationProvider: FakeLocationProvider()));
     await t.tap(find.text('Iniciar viaje'));
     await t.pumpAndSettle(const Duration(seconds: 1));
     await t.tap(find.text('Finalizar viaje'));
@@ -25,7 +29,8 @@ void main() {
   });
 
   testWidgets('comparación clasifica y nunca acusa', (t) async {
-    await t.pumpWidget(const MariaDigitalApp());
+    await t
+        .pumpWidget(MariaDigitalApp(locationProvider: FakeLocationProvider()));
     await t.tap(
         find.text('Comparar con otro recibo (datos introducidos manualmente)'));
     await t.pumpAndSettle();
@@ -38,7 +43,8 @@ void main() {
   });
 
   testWidgets('perfil: guardar y volver a invitado', (t) async {
-    await t.pumpWidget(const MariaDigitalApp());
+    await t
+        .pumpWidget(MariaDigitalApp(locationProvider: FakeLocationProvider()));
     await t.tap(find.byIcon(Icons.person_outline));
     await t.pumpAndSettle();
     await t.tap(find.text('Guardar perfil'));

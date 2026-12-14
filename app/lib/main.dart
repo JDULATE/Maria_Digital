@@ -1,4 +1,5 @@
 import 'package:fare_engine/fare_engine.dart';
+import 'package:gps_engine/gps_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -6,7 +7,10 @@ import 'package:trace_engine/trace_engine.dart';
 import 'package:trip_export/trip_export.dart' show DriverProfile;
 import 'package:trip_domain/trip_domain.dart';
 
+import 'data/geolocator_provider.dart';
 import 'data/local_store.dart';
+import 'trip_integrity.dart';
+import 'trip_recorder.dart';
 import 'route_canvas.dart';
 import 'screens.dart';
 
@@ -21,7 +25,8 @@ Future<void> main() async {
 class MariaDigitalApp extends StatelessWidget {
   /// Almacén local; si es null se usa uno en memoria (pruebas).
   final LocalStore? store;
-  const MariaDigitalApp({super.key, this.store});
+  final LocationProvider? locationProvider;
+  const MariaDigitalApp({super.key, this.store, this.locationProvider});
 
   @override
   Widget build(BuildContext context) {
@@ -31,14 +36,15 @@ class MariaDigitalApp extends StatelessWidget {
         colorSchemeSeed: const Color(0xFF1A5F7A),
         useMaterial3: true,
       ),
-      home: HomePage(store: store),
+      home: HomePage(store: store, locationProvider: locationProvider),
     );
   }
 }
 
 class HomePage extends StatefulWidget {
   final LocalStore? store;
-  const HomePage({super.key, this.store});
+  final LocationProvider? locationProvider;
+  const HomePage({super.key, this.store, this.locationProvider});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -73,6 +79,10 @@ class _HomePageState extends State<HomePage> {
   int _waitingSeconds = 0;
   final List<TripSummary> _history = [];
   DriverProfile? _profile; // null = invitado
+  TripRecorder? _recorder;
+  String? _notice;
+  late final LocationProvider _location =
+      widget.locationProvider ?? GeolocatorProvider();
   final List<TracePoint> _trace = []; // muestras aceptadas (solo dibujo)
   String _gpsQuality = 'No disponible'; // buena / degradada / no disponible
 
@@ -131,6 +141,13 @@ class _HomePageState extends State<HomePage> {
             ),
             const SizedBox(height: 24),
 
+            if (_notice != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(_notice!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.red)),
+              ),
             // Estado de viaje
             Text(
               _tripState.label,
@@ -165,7 +182,8 @@ class _HomePageState extends State<HomePage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 _StatChip(
-                    label: 'Distancia', value: '${_distanceMeters / 1000} km'),
+                    label: 'Distancia',
+                    value: '${(_distanceMeters / 1000).toStringAsFixed(2)} km'),
                 const SizedBox(width: 16),
                 _StatChip(label: 'Tiempo', value: _formatTime(_elapsedSeconds)),
               ],
@@ -217,6 +235,8 @@ class _HomePageState extends State<HomePage> {
         return 'Calidad GPS: buena';
       case 'degradada':
         return 'Calidad GPS: degradada';
+      case 'mala':
+        return 'Calidad GPS: mala';
       default:
         return 'Calidad GPS: no disponible';
     }
@@ -237,81 +257,114 @@ class _HomePageState extends State<HomePage> {
   Future<void> _startTrip() async {
     setState(() {
       _tripState = TripState.requestingPermission;
+      _trace.clear();
+      _distanceMeters = 0;
+      _elapsedSeconds = 0;
+      _waitingSeconds = 0;
+      _gpsQuality = 'no_disponible';
     });
-    // Fase 2 implementa el flujo de permisos y motor GPS real.
-    // Por ahora simulamos la transición a activo con tarifa por defecto.
-    await Future.delayed(const Duration(milliseconds: 600));
+    // El paquete tarifario queda fijado al iniciar el viaje (regla 7).
+    _recorder = TripRecorder(
+      provider: _location,
+      frontierSpeedKph: _tariffPackage.frontierSpeedKph,
+      onUpdate: _applySnapshot,
+    );
+    final result = await _recorder!.start();
     if (!mounted) return;
+    if (result != StartResult.ok) {
+      setState(() {
+        _tripState = TripState.inactive;
+        _notice = result == StartResult.permissionDenied
+            ? 'Permiso de ubicación denegado. Sin GPS no se puede medir el viaje.'
+            : 'El GPS del teléfono está apagado. Actívelo para iniciar el viaje.';
+      });
+      return;
+    }
     setState(() {
+      _notice = null;
       _tripState = TripState.active;
-      _gpsQuality = 'buena';
-      _amountCents =
-          _tariffPackage.flagfallCents; // banderazo aplicado al iniciar
+      _amountCents = _tariffPackage.flagfallCents; // banderazo al iniciar
+    });
+  }
+
+  void _applySnapshot(RecorderSnapshot s) {
+    if (!mounted || _tripState != TripState.active) return;
+    setState(() {
+      _distanceMeters = s.distanceMeters.round();
+      _elapsedSeconds = s.elapsedSeconds;
+      _waitingSeconds = s.waitingSeconds;
+      _gpsQuality = s.gpsQuality;
+      _trace
+        ..clear()
+        ..addAll(s.trace);
+      _amountCents = _fareEngine
+          .breakdown(
+            package: _tariffPackage,
+            distanceMeters: _distanceMeters,
+            durationSeconds: _elapsedSeconds,
+            waitingSeconds: _waitingSeconds,
+            nowMs: DateTime.now().millisecondsSinceEpoch,
+          )
+          .roundedCents;
     });
   }
 
   Future<void> _finishTrip() async {
-    setState(() {
-      _tripState = TripState.finalizing;
-    });
-
-    // Calcular importe con el motor tarifario (Fase 3)
+    setState(() => _tripState = TripState.finalizing);
+    final rec = _recorder!;
+    // Libera el GPS de inmediato al finalizar (ADR-0002).
+    final s = await rec.stop();
+    _recorder = null;
     final breakdown = _fareEngine.breakdown(
       package: _tariffPackage,
-      distanceMeters: _distanceMeters,
-      durationSeconds: _elapsedSeconds,
-      waitingSeconds: _waitingSeconds,
+      distanceMeters: s.distanceMeters.round(),
+      durationSeconds: s.elapsedSeconds,
+      waitingSeconds: s.waitingSeconds,
       nowMs: DateTime.now().millisecondsSinceEpoch,
     );
-
-    await Future.delayed(const Duration(milliseconds: 600));
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final tripId = 'T$now';
+    final sealed = sealTrip(
+      tripId: tripId,
+      samples: rec.samples,
+      endedAtMs: now,
+      amountCents: breakdown.roundedCents,
+      distanceMeters: s.distanceMeters,
+    );
+    final summary = TripSummary(
+      tripId: tripId,
+      startedAtMs: now - s.elapsedSeconds * 1000,
+      finishedAtMs: now,
+      durationSeconds: s.elapsedSeconds,
+      distanceMeters: s.distanceMeters,
+      amountCents: breakdown.roundedCents,
+      tariffCategory: _profile?.tariffCategory ?? 'regular_sedan',
+      tariffPackageId: _tariffPackage.id,
+      tariffPackageVersion: _tariffPackage.version,
+      gpsQuality: s.gpsQuality,
+      acceptedSamples: s.acceptedSamples,
+      rejectedSamples: s.rejectedSamples,
+      anomalyCodes: s.reasonCodes.toList()..sort(),
+      hasLongGap: s.hasLongGap,
+      integrityHash: sealed.lastHash,
+      integrityValid: sealed.valid,
+    );
+    await _store.addTrip(summary);
     if (!mounted) return;
     setState(() {
       _tripState = TripState.completed;
       _amountCents = breakdown.roundedCents;
-      final now = DateTime.now().millisecondsSinceEpoch;
-      final summary = TripSummary(
-        tripId: 'T$now',
-        startedAtMs: now - _elapsedSeconds * 1000,
-        finishedAtMs: now,
-        durationSeconds: _elapsedSeconds,
-        distanceMeters: _distanceMeters.toDouble(),
-        amountCents: breakdown.roundedCents,
-        tariffCategory: _profile?.tariffCategory ?? 'regular_sedan',
-        tariffPackageId: _tariffPackage.id,
-        tariffPackageVersion: _tariffPackage.version,
-        gpsQuality: _gpsQuality,
-        acceptedSamples: _trace.length,
-        rejectedSamples: 0,
-        anomalyCodes: const [],
-        hasLongGap: false,
-        integrityValid: true,
-      );
+      _distanceMeters = s.distanceMeters.round();
+      _elapsedSeconds = s.elapsedSeconds;
+      _gpsQuality = s.gpsQuality;
       _history.add(summary);
-      _store.addTrip(summary);
     });
   }
 
-  /// Simula avance del viaje (distancia y tiempo) para pruebas manuales.
-  /// Fase 2 conectará esto con el motor GPS real.
-  void simulateAdvance(int meters, int seconds, int waitingSeconds) {
-    if (_tripState != TripState.active) return;
-    setState(() {
-      _distanceMeters += meters;
-      _elapsedSeconds += seconds;
-      _waitingSeconds += waitingSeconds;
-      // Recalcular importe sobre la marcha con el motor tarifario
-      final nowMs = DateTime.now().millisecondsSinceEpoch;
-      final b = _fareEngine.breakdown(
-        package: _tariffPackage,
-        distanceMeters: _distanceMeters,
-        durationSeconds: _elapsedSeconds,
-        waitingSeconds: _waitingSeconds,
-        nowMs: nowMs,
-      );
-      _amountCents = b.roundedCents;
-      _gpsQuality = 'buena';
-    });
+  @override
+  void dispose() {
+    _recorder?.stop(); // nunca dejar el GPS abierto
+    super.dispose();
   }
 }
 

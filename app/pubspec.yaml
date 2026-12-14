@@ -26,6 +26,8 @@ dependencies:
     path: ../packages/trip_export
   # Persistencia local SQLite para viajes, recibos e integridad (Fase 2+)
   sqflite: ^2.3.0
+  # Ubicación nativa (ADR-0009). Sin red; ver DEPENDENCY_SELECTION.md
+  geolocator: ^14.0.0
   path: ^1.9.0
   path_provider: ^2.1.3
   # SHA-256 para cadena de integridad local (Fase 6)

@@ -110,9 +110,14 @@
 - Fase 8: `docs/legal/REGULATORY_GAP_PLAN.md`, `CTP_ARESEP_CONSULTATION_DRAFT.md` (sin enviar; requiere revisión legal).
 - Fase 9: `docs/release/*` (checklist, privacidad, retención, permisos, tarifas, notas). No existen `app/android` ni `app/ios`, ni LICENSE.
 
+## GPS real integrado (14 dic 2026)
+- `app/android` y `app/ios` generados; `geolocator` (ADR-0009); `GeolocatorProvider`, `TripRecorder` (conecta proveedor ↔ `DistanceEngine`), sellado de cadena SHA-256 al finalizar. Probado solo con proveedor falso (no hay Android SDK ni teléfono en este equipo).
+- Corregidos 3 defectos de `gps_engine`: el vacío largo nunca se detectaba; el reposo (jitter y coordenadas idénticas) degradaba la calidad y contaba como rechazo; comparaba relojes distintos (time_inconsistency).
+- Guía de prueba en teléfono: `docs/testing/ANDROID_DEVICE_TEST_GUIDE.md`.
+
 ## Bloqueos que requieren al dueño
-1. Integrar GPS real (plugin de ubicación; depende del spike 0B) — hoy el viaje es simulado.
-2. Dispositivos Android/iOS para Fases 0B y 7.
+1. Instalar Android Studio/SDK y probar en el teléfono (guía arriba). Nunca se ha compilado un APK.
+2. iPhone para iOS (segundo plano iOS sin declarar).
 3. Verificar norma CTP (S-10), revisión legal, enviar consulta CTP/ARESEP.
 4. Definir licencia, claves de firma, plazos de retención.
 5. Autorizar push/merge a `main`.

@@ -304,4 +304,74 @@ void main() {
       expect(r1.rejectedCount, equals(r2.rejectedCount));
     });
   });
+
+  group('DistanceEngine - vacío largo y muestras aceptadas', () {
+    GpsSample at(int seq, int tMs, double lat) => GpsSample(
+          seq: seq,
+          providerTimeMs: 1700000000000 + tMs,
+          receivedMonotonicMs: 5000 + tMs,
+          latitude: lat,
+          longitude: -84.0829,
+          accuracyMeters: 5,
+        );
+
+    test('detecta vacío largo entre muestras aceptadas', () {
+      final r = DistanceEngine().process([
+        at(1, 0, 9.9329),
+        at(2, 1000, 9.93295),
+        at(3, 301000, 9.9332), // 300 s después, ~30 m
+      ]);
+      expect(r.hasLongGap, isTrue);
+      expect(r.reasonCodes, contains('long_gap'));
+    });
+
+    test('sin vacío largo con muestras a 1 Hz', () {
+      final r = DistanceEngine().process([
+        at(1, 0, 9.9329),
+        at(2, 1000, 9.93295),
+        at(3, 2000, 9.9330),
+      ]);
+      expect(r.hasLongGap, isFalse);
+    });
+
+    test('expone las muestras aceptadas y no rechaza por reloj monotónico', () {
+      final r = DistanceEngine().process([
+        at(1, 0, 9.9329),
+        at(2, 1000, 9.93295),
+      ]);
+      expect(r.acceptedSamples.length, r.acceptedCount);
+      expect(r.reasonCodes, isNot(contains('time_inconsistency')));
+      expect(r.acceptedCount, 2);
+    });
+  });
+
+  group('DistanceEngine - reposo prolongado', () {
+    test('una espera larga detenido no degrada la calidad ni crea vacío largo',
+        () {
+      final samples = <GpsSample>[
+        for (var i = 0; i < 5; i++)
+          GpsSample(
+            seq: i + 1,
+            providerTimeMs: 1700000000000 + i * 1000,
+            receivedMonotonicMs: 1000 + i * 1000,
+            latitude: 9.9329 + i * 0.0001,
+            longitude: -84.0829,
+            accuracyMeters: 5,
+          ),
+        for (var i = 5; i < 305; i++)
+          GpsSample(
+            seq: i + 1,
+            providerTimeMs: 1700000000000 + i * 1000,
+            receivedMonotonicMs: 1000 + i * 1000,
+            latitude: 9.9329 + 4 * 0.0001 + (i.isEven ? 0.000005 : 0),
+            longitude: -84.0829,
+            accuracyMeters: 5,
+          ),
+      ];
+      final r = DistanceEngine().process(samples);
+      expect(r.gpsQuality, 'buena');
+      expect(r.hasLongGap, isFalse);
+      expect(r.rejectedCount, 0);
+    });
+  });
 }
