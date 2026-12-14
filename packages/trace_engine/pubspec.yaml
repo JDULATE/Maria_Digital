@@ -1,0 +1,10 @@
+name: trace_engine
+description: Motor de trazado de recorrido para María Digital (Fase 4). Dart puro, sin UI, sin mapas.
+publish_to: "none"
+version: 0.1.0
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dev_dependencies:
+  test: ^1.25.0

@@ -22,7 +22,8 @@ void main() {
     expect(find.text('₡0.00'), findsOneWidget);
   });
 
-  testWidgets('iniciar y finalizar viaje transiciona por estados inactivo/activo/completado',
+  testWidgets(
+      'iniciar y finalizar viaje transiciona por estados inactivo/activo/completado',
       (WidgetTester tester) async {
     await tester.pumpWidget(const MariaDigitalApp());
 
@@ -61,13 +62,12 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(const MariaDigitalApp());
 
-    await tester.tap(find.text(
-        'Comparar con otro recibo (datos introducidos manualmente)'));
+    await tester.tap(
+        find.text('Comparar con otro recibo (datos introducidos manualmente)'));
     await tester.pumpAndSettle();
 
     expect(find.text('Comparar dos mediciones'), findsOneWidget);
     expect(find.textContaining('Una discrepancia no es prueba de fraude'),
         findsOneWidget);
   });
-
 }

@@ -1,6 +1,9 @@
 import 'package:fare_engine/fare_engine.dart';
 import 'package:flutter/material.dart';
+import 'package:trace_engine/trace_engine.dart';
 import 'package:trip_domain/trip_domain.dart';
+
+import 'route_canvas.dart';
 
 void main() {
   runApp(const MariaDigitalApp());
@@ -31,10 +34,12 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   TripState _tripState = TripState.inactive;
-  int _amountCents = 0; // importe en centavos de colon (punto fijo, nunca double)
+  int _amountCents =
+      0; // importe en centavos de colon (punto fijo, nunca double)
   int _distanceMeters = 0;
   int _elapsedSeconds = 0;
   int _waitingSeconds = 0;
+  final List<TracePoint> _trace = []; // muestras aceptadas (solo dibujo)
   String _gpsQuality = 'No disponible'; // buena / degradada / no disponible
 
   // Paquete tarifario por defecto (regular / sedán). Fase 5 permitirá elegir categoría.
@@ -112,7 +117,8 @@ class _HomePageState extends State<HomePage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _StatChip(label: 'Distancia', value: '${_distanceMeters / 1000} km'),
+                _StatChip(
+                    label: 'Distancia', value: '${_distanceMeters / 1000} km'),
                 const SizedBox(width: 16),
                 _StatChip(label: 'Tiempo', value: _formatTime(_elapsedSeconds)),
               ],
@@ -121,10 +127,7 @@ class _HomePageState extends State<HomePage> {
 
             // Lienzo del recorrido (MVP: lienzo simple, sin mapa base — Fase 4 lo completa)
             Expanded(
-              child: _RouteCanvas(
-                samples: const [],
-                currentLocation: null,
-              ),
+              child: RouteCanvas(points: _trace),
             ),
             const SizedBox(height: 20),
 
@@ -137,7 +140,9 @@ class _HomePageState extends State<HomePage> {
                       ? _finishTrip
                       : null,
               child: Text(
-                _tripState == TripState.active ? 'Finalizar viaje' : 'Iniciar viaje',
+                _tripState == TripState.active
+                    ? 'Finalizar viaje'
+                    : 'Iniciar viaje',
               ),
             ),
             const SizedBox(height: 12),
@@ -191,7 +196,8 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       _tripState = TripState.active;
       _gpsQuality = 'buena';
-      _amountCents = _tariffPackage.flagfallCents; // banderazo aplicado al iniciar
+      _amountCents =
+          _tariffPackage.flagfallCents; // banderazo aplicado al iniciar
     });
   }
 
@@ -313,36 +319,9 @@ class _StatChip extends StatelessWidget {
       children: [
         Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
         const SizedBox(height: 4),
-        Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+        Text(value,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
       ],
-    );
-  }
-}
-
-/// Lienzo simple del recorrido (MVP, sin mapa base).
-/// Fase 4 dibuja la polyline de muestras aceptadas y la posición actual.
-class _RouteCanvas extends StatelessWidget {
-  final List<Object> samples;
-  final Object? currentLocation;
-  const _RouteCanvas({required this.samples, this.currentLocation});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 220,
-      decoration: BoxDecoration(
-        color: Colors.grey[100],
-        border: Border.all(color: Colors.grey[300]!),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: const Center(
-        child: Text(
-          'Recorrido (lienzo simple, sin mapa base)\n'
-          'Se dibuja en Fase 4 con CustomPainter',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.grey, fontSize: 14),
-        ),
-      ),
     );
   }
 }
