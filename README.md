@@ -9,7 +9,7 @@ Taxímetro GPS para Android e iOS (Flutter), **offline-first**, de bajo consumo,
 - Mide el viaje con el GPS del teléfono, **sin Internet** y sin cuenta: distancia, tiempo y calidad de la señal.
 - Calcula el importe con un **medidor acumulativo**: el valor del viaje se acumula desde cero (distancia a ₡/km si va sobre la velocidad frontera, tiempo a ₡/hora si va por debajo) y se muestra `max(mínimo, acumulado)`. Un viaje corto paga el mínimo; el medidor solo sube cuando lo supera. Redondeo a múltiplos de ₡10. Todo con aritmética entera, nunca `double` para dinero.
 - Dibuja el recorrido en un **lienzo simple** (sin mapa base).
-- **Mapa offline opcional** (rama `feature/mapa-offline`): calles, nombres y recorrido sobre un mapa vectorial de OpenStreetMap leído de disco. Los paquetes de mapa se instalan aparte, no vienen dentro de la app.
+- **Mapa offline opcional**: calles, nombres y recorrido sobre un mapa vectorial de OpenStreetMap leído de disco. Los paquetes de mapa se instalan aparte, no vienen dentro de la app.
 - Guarda historial y perfil **solo en el teléfono** (SQLite): recibo reproducible, exportación JSON/CSV por decisión del usuario y borrado explícito.
 - **Comparación manual** entre dos personas: se ingresa a mano la distancia de la otra medición; la app clasifica la diferencia (normal / observación / advertencia / discrepancia alta / no concluyente) sin acusar a nadie. Umbrales **provisionales**.
 - **Cadena de integridad** SHA-256 por viaje (detecta cambios accidentales; no es un sello de tiempo de terceros).
@@ -50,7 +50,7 @@ flutter run            # con un teléfono Android conectado por USB (depuración
 
 Guía de pruebas en un teléfono real: [`docs/testing/ANDROID_DEVICE_TEST_GUIDE.md`](docs/testing/ANDROID_DEVICE_TEST_GUIDE.md).
 
-Tamaño de referencia (APK release arm64): versión liviana ≈ 16,7 MB; con la librería del mapa ≈ 27,8 MB (los paquetes de mapa son aparte).
+Tamaño de referencia (APK release arm64): ≈ 27,8 MB con la librería del mapa incluida; la versión sin mapa (etiqueta `v0.1-lite`) ≈ 16,7 MB. Los paquetes de mapa (`.pmtiles`) no van en el repositorio ni en la app: se generan con Planetiler desde OpenStreetMap (ver `docs/architecture/ADR/ADR-0005-map-trace.md`) y se instalan aparte.
 
 ## Estado por fase
 
@@ -61,7 +61,7 @@ Tamaño de referencia (APK release arm64): versión liviana ≈ 16,7 MB; con la 
 | 1 | Base Flutter, pantalla única | Hecha |
 | 2 | Motor GPS y persistencia | Hecha (corregidos defectos de calidad y vacío largo) |
 | 3 | Motor tarifario | Hecho; **equivalencia exacta con la metodología ARESEP pendiente de revisión legal** |
-| 4 | Trazo / mapa offline | Lienzo simple hecho; mapa offline opcional en rama aparte |
+| 4 | Trazo / mapa offline | Lienzo simple hecho; mapa offline opcional hecho (instalación de paquetes aún manual) |
 | 5 | Perfil, historial, recibos, comparación | Hecha (falta PDF y exportar a archivo compartible) |
 | 6 | Integridad y comparación | Hecha en el dominio; falta validación en campo |
 | 7 | Rendimiento y campo | Protocolo y plantillas; **sin mediciones** |
